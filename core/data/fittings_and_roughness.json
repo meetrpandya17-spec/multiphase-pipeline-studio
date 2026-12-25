@@ -1,0 +1,28 @@
+{
+  "source": "Crane Technical Paper 410 (TP-410), Hooper (1981) 2-K method, Darby (1999) 3-K method",
+  "edition_note": "Indicative standard minor-loss coefficients and pipe wall roughness — verify against actual valve Cv / manufacturer datasheet.",
+  "fittings": [
+    {"label": "90 deg standard elbow (R/D = 1.0)", "category": "Elbow", "k_std": 0.75, "le_d": 30.0, "hooper_k1": 800.0, "hooper_kinf": 0.40, "darby_k1": 800.0, "darby_ki": 0.14, "darby_kd": 4.0},
+    {"label": "90 deg long-radius elbow (R/D = 1.5)", "category": "Elbow", "k_std": 0.45, "le_d": 16.0, "hooper_k1": 800.0, "hooper_kinf": 0.25, "darby_k1": 800.0, "darby_ki": 0.071, "darby_kd": 4.2},
+    {"label": "45 deg standard elbow", "category": "Elbow", "k_std": 0.35, "le_d": 16.0, "hooper_k1": 500.0, "hooper_kinf": 0.20, "darby_k1": 500.0, "darby_ki": 0.071, "darby_kd": 4.2},
+    {"label": "Tee (run-through)", "category": "Tee", "k_std": 0.40, "le_d": 20.0, "hooper_k1": 200.0, "hooper_kinf": 0.10, "darby_k1": 150.0, "darby_ki": 0.050, "darby_kd": 4.0},
+    {"label": "Tee (branch flow)", "category": "Tee", "k_std": 1.20, "le_d": 60.0, "hooper_k1": 500.0, "hooper_kinf": 0.70, "darby_k1": 500.0, "darby_ki": 0.274, "darby_kd": 4.0},
+    {"label": "Full-bore ball valve (open)", "category": "Valve", "k_std": 0.05, "le_d": 3.0, "hooper_k1": 300.0, "hooper_kinf": 0.05, "darby_k1": 300.0, "darby_ki": 0.017, "darby_kd": 3.5},
+    {"label": "Gate valve (fully open)", "category": "Valve", "k_std": 0.15, "le_d": 8.0, "hooper_k1": 300.0, "hooper_kinf": 0.10, "darby_k1": 300.0, "darby_ki": 0.037, "darby_kd": 3.9},
+    {"label": "Plug valve (straight-way, open)", "category": "Valve", "k_std": 0.35, "le_d": 18.0, "hooper_k1": 300.0, "hooper_kinf": 0.20, "darby_k1": 300.0, "darby_ki": 0.070, "darby_kd": 4.0},
+    {"label": "Swing check valve (open)", "category": "Valve", "k_std": 2.00, "le_d": 100.0, "hooper_k1": 1500.0, "hooper_kinf": 1.50, "darby_k1": 1500.0, "darby_ki": 0.462, "darby_kd": 4.0},
+    {"label": "Globe valve (fully open)", "category": "Valve", "k_std": 6.50, "le_d": 340.0, "hooper_k1": 1500.0, "hooper_kinf": 4.00, "darby_k1": 1500.0, "darby_ki": 1.700, "darby_kd": 3.6},
+    {"label": "Pipe entrance (sharp-edged)", "category": "End", "k_std": 0.50, "le_d": 25.0, "hooper_k1": 160.0, "hooper_kinf": 0.50, "darby_k1": 160.0, "darby_ki": 0.50, "darby_kd": 0.0},
+    {"label": "Pipe exit (discharge)", "category": "End", "k_std": 1.00, "le_d": 50.0, "hooper_k1": 0.0, "hooper_kinf": 1.00, "darby_k1": 0.0, "darby_ki": 1.00, "darby_kd": 0.0},
+    {"label": "Custom K", "category": "Custom", "k_std": 0.50, "le_d": 25.0, "hooper_k1": 0.0, "hooper_kinf": 0.50, "darby_k1": 0.0, "darby_ki": 0.50, "darby_kd": 0.0}
+  ],
+  "roughness_presets": [
+    {"label": "New commercial steel (0.045 mm)", "roughness_mm": 0.045},
+    {"label": "Internally coated / FBE steel (0.015 mm)", "roughness_mm": 0.015},
+    {"label": "CRA / stainless / duplex (0.015 mm)", "roughness_mm": 0.015},
+    {"label": "HDPE / plastic lined (0.005 mm)", "roughness_mm": 0.005},
+    {"label": "Slightly corroded steel (0.150 mm)", "roughness_mm": 0.150},
+    {"label": "Heavily corroded / scaled steel (0.500 mm)", "roughness_mm": 0.500},
+    {"label": "Flexible unbonded pipe (0.050 mm)", "roughness_mm": 0.050}
+  ]
+}

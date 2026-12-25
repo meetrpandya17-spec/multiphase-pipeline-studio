@@ -1,0 +1,67 @@
+{
+  "project_name": "Sample Wet Gas Flowline",
+  "fluid": {
+    "eos": "CPA",
+    "basis": "mol%",
+    "components": [
+      {"name": "methane", "amount": 72.0},
+      {"name": "ethane", "amount": 7.0},
+      {"name": "propane", "amount": 5.0},
+      {"name": "n-butane", "amount": 4.0},
+      {"name": "n-pentane", "amount": 5.0},
+      {"name": "water", "amount": 7.0}
+    ]
+  },
+  "conditions": {
+    "inlet_pressure_pa": 5500000.0,
+    "inlet_temperature_k": 323.15,
+    "flow_value": 14.0,
+    "flow_unit": "kg/s",
+    "ambient_temperature_k": 285.15,
+    "u_value_w_m2k": 15.0,
+    "thermal_mode": "SPECIFIED_U",
+    "pipe_model": "PipeBeggsAndBrills",
+    "erosional_c_factor": 100.0
+  },
+  "sections": [
+    {
+      "name": "Seabed Flowline",
+      "section_type": "Horizontal",
+      "length_m": 1000.0,
+      "diameter_m": 0.2,
+      "wall_thickness_m": 0.01,
+      "roughness_m": 0.000045,
+      "angle_deg": 0.0,
+      "elevation_m": 0.0,
+      "n_increments": 25,
+      "k_minor": 0.0,
+      "fitting_label": ""
+    },
+    {
+      "name": "Base Elbow",
+      "section_type": "Elbow 90 deg",
+      "length_m": 0.0,
+      "diameter_m": 0.2,
+      "wall_thickness_m": 0.01,
+      "roughness_m": 0.000045,
+      "angle_deg": 0.0,
+      "elevation_m": 0.0,
+      "n_increments": 1,
+      "k_minor": 0.75,
+      "fitting_label": "90 deg standard elbow (R/D = 1.0)"
+    },
+    {
+      "name": "Riser Segment",
+      "section_type": "Vertical up",
+      "length_m": 80.0,
+      "diameter_m": 0.2,
+      "wall_thickness_m": 0.01,
+      "roughness_m": 0.000045,
+      "angle_deg": 90.0,
+      "elevation_m": 80.0,
+      "n_increments": 20,
+      "k_minor": 0.0,
+      "fitting_label": ""
+    }
+  ]
+}

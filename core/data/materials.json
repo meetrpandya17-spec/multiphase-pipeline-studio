@@ -1,0 +1,157 @@
+{
+  "source": "API 5L 46th Ed. / ASME B31.3 Table A-1 / ASME B31.8 Tables 841.1.6 & 841.1.8",
+  "edition_note": "Indicative design strengths and allowable stresses — verify against current ASME/API code edition and project material specification.",
+  "materials": [
+    {
+      "grade": "API 5L Grade B",
+      "family": "carbon_steel",
+      "smys_mpa": 241.3,
+      "smts_mpa": 413.7,
+      "allowable_stress_b313_mpa": 137.9,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -29.0,
+      "max_temp_c": 400.0
+    },
+    {
+      "grade": "API 5L X42",
+      "family": "carbon_steel",
+      "smys_mpa": 289.6,
+      "smts_mpa": 413.7,
+      "allowable_stress_b313_mpa": 137.9,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -29.0,
+      "max_temp_c": 232.0
+    },
+    {
+      "grade": "API 5L X52",
+      "family": "carbon_steel",
+      "smys_mpa": 358.5,
+      "smts_mpa": 455.1,
+      "allowable_stress_b313_mpa": 151.7,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -29.0,
+      "max_temp_c": 232.0
+    },
+    {
+      "grade": "API 5L X60",
+      "family": "carbon_steel",
+      "smys_mpa": 413.7,
+      "smts_mpa": 517.1,
+      "allowable_stress_b313_mpa": 172.4,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -29.0,
+      "max_temp_c": 232.0
+    },
+    {
+      "grade": "API 5L X65",
+      "family": "carbon_steel",
+      "smys_mpa": 448.2,
+      "smts_mpa": 530.9,
+      "allowable_stress_b313_mpa": 177.0,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -29.0,
+      "max_temp_c": 232.0
+    },
+    {
+      "grade": "API 5L X70",
+      "family": "carbon_steel",
+      "smys_mpa": 482.6,
+      "smts_mpa": 565.4,
+      "allowable_stress_b313_mpa": 188.5,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -29.0,
+      "max_temp_c": 232.0
+    },
+    {
+      "grade": "ASTM A106 Grade B",
+      "family": "carbon_steel",
+      "smys_mpa": 241.3,
+      "smts_mpa": 413.7,
+      "allowable_stress_b313_mpa": 137.9,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -29.0,
+      "max_temp_c": 427.0
+    },
+    {
+      "grade": "ASTM A333 Grade 6",
+      "family": "carbon_steel_lt",
+      "smys_mpa": 241.3,
+      "smts_mpa": 413.7,
+      "allowable_stress_b313_mpa": 137.9,
+      "density_kg_m3": 7850.0,
+      "cp_j_kgk": 490.0,
+      "k_w_mk": 45.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -46.0,
+      "max_temp_c": 343.0
+    },
+    {
+      "grade": "Duplex 2205 (S32205)",
+      "family": "duplex_cra",
+      "smys_mpa": 448.2,
+      "smts_mpa": 620.5,
+      "allowable_stress_b313_mpa": 206.8,
+      "density_kg_m3": 7800.0,
+      "cp_j_kgk": 500.0,
+      "k_w_mk": 19.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -50.0,
+      "max_temp_c": 315.0
+    },
+    {
+      "grade": "SS 316L (A312 TP316L)",
+      "family": "austenitic_cra",
+      "smys_mpa": 172.4,
+      "smts_mpa": 482.6,
+      "allowable_stress_b313_mpa": 115.1,
+      "density_kg_m3": 7950.0,
+      "cp_j_kgk": 500.0,
+      "k_w_mk": 16.0,
+      "y_factor_b313": 0.4,
+      "min_temp_c": -196.0,
+      "max_temp_c": 450.0
+    }
+  ],
+  "b318_location_factors": {
+    "Class 1 Div 1": 0.80,
+    "Class 1 Div 2": 0.72,
+    "Class 2": 0.60,
+    "Class 3": 0.50,
+    "Class 4": 0.40
+  },
+  "b318_temp_derating": [
+    {"temp_c": 121.1, "factor": 1.000},
+    {"temp_c": 148.9, "factor": 0.967},
+    {"temp_c": 176.7, "factor": 0.933},
+    {"temp_c": 204.4, "factor": 0.900},
+    {"temp_c": 232.2, "factor": 0.867}
+  ],
+  "b318_hydrotest_factors": {
+    "Class 1 Div 1": 1.10,
+    "Class 1 Div 2": 1.25,
+    "Class 2": 1.25,
+    "Class 3": 1.40,
+    "Class 4": 1.40
+  }
+}
