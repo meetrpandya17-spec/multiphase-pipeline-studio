@@ -33,7 +33,7 @@ RUN mkdir -p logs projects && chown -R user:user /home/user/app
 
 USER user
 
-RUN python -c "from core.fluids import get_jneqsim; j = get_jneqsim(); assert j.util.database.NeqSimDataBase.getComponentNames().size() > 0"
+RUN python -c "from core.fluids import get_jneqsim; j = get_jneqsim(); assert len(j.util.database.NeqSimDataBase.getComponentNames()) > 0"
 
 EXPOSE 7860
 

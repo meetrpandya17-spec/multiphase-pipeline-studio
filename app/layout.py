@@ -355,7 +355,7 @@ def render_command_bar(
 
     with c_save:
         with st.popover("Save", use_container_width=True):
-            is_hosted = bool(os.environ.get("SPACE_ID") or os.environ.get("STREAMLIT_SHARING_MODE"))
+            is_hosted = bool(os.environ.get("SPACE_ID") or os.environ.get("STREAMLIT_SHARING_MODE") or os.environ.get("RENDER"))
             slug = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in project.project_name.strip().lower()).strip("_") or "pipeline_project"
             if not is_hosted:
                 if st.button("Save to projects/", use_container_width=True, key="cmd_save_local"):
