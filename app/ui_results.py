@@ -474,14 +474,11 @@ def render_results_tab(
     if result.single_phase_message:
         st.info(result.single_phase_message)
 
-    # Independent Sanity Band (B6) & Independent Beggs & Brill E7 Cross-Check
+    # Independent Sanity Band (B6) & Independent Beggs & Brill E7 Cross-Check (on-demand for fast rendering)
     sanity_sig = (project.model_dump_json(), round(result.total_dp_pa, 2))
-    if st.session_state.get("last_sanity_sig") != sanity_sig:
-        st.session_state["last_sanity_comp"] = run_independent_sanity_check(project, main_result=result)
-        st.session_state["last_bb_ref"] = run_bb_reference(project, main_result=result)
-        st.session_state["last_sanity_sig"] = sanity_sig
-    sanity_comp = st.session_state.get("last_sanity_comp")
-    bb_ref: BbReferenceResult | None = st.session_state.get("last_bb_ref")
+    sanity_ready = st.session_state.get("last_sanity_sig") == sanity_sig
+    sanity_comp = st.session_state.get("last_sanity_comp") if sanity_ready else None
+    bb_ref: BbReferenceResult | None = st.session_state.get("last_bb_ref") if sanity_ready else None
     if sanity_comp is not None and sanity_comp.sanity_dp_pa > 0:
         sb_msg = (
             f"B6 Independent sanity band: {pressure_from_si(sanity_comp.sanity_dp_pa, p_u):.2f} {p_u} "
@@ -504,15 +501,18 @@ def render_results_tab(
 
     view = subview or "summary"
 
-    # Pre-build core charts so exports always have full access
+    # Build Plotly charts lazily only for the active view (cuts Summary render time dramatically)
     abs_hl = bool(st.session_state.get("abs_holdup_axis", False))
-    fig_schematic = build_pipeline_schematic_figure(result, units, pal)
-    fig_profile = build_pipeline_profile_figure(result, units, pal, absolute_holdup_axis=abs_hl)
-    fig_waterfall = build_pressure_waterfall_figure(result, units, pal)
-    fig_dp = build_dp_decomposition_bar_figure(result, units, pal)
-    fig_pfrac = build_phase_fractions_figure(result, units, pal)
-    fig_prho = build_phase_density_figure(result, units, pal)
-    fig_pmu = build_phase_viscosity_figure(result, units, pal)
+    fig_schematic = fig_profile = fig_waterfall = fig_dp = fig_pfrac = fig_prho = fig_pmu = None
+    if view == "profiles":
+        fig_schematic = build_pipeline_schematic_figure(result, units, pal)
+        fig_profile = build_pipeline_profile_figure(result, units, pal, absolute_holdup_axis=abs_hl)
+        fig_waterfall = build_pressure_waterfall_figure(result, units, pal)
+        fig_dp = build_dp_decomposition_bar_figure(result, units, pal)
+    elif view == "phase":
+        fig_pfrac = build_phase_fractions_figure(result, units, pal)
+        fig_prho = build_phase_density_figure(result, units, pal)
+        fig_pmu = build_phase_viscosity_figure(result, units, pal)
 
     if view == "summary":
         section_header("Process Flowsheet Diagram (PFD)", right_text=f"{project.fluid.eos} | {project.conditions.pipe_model.replace('Pipe', '')}")
@@ -526,12 +526,20 @@ def render_results_tab(
             section_header("Stream Component Composition", right_text=f"Input basis: {project.fluid.basis}")
             stream_composition_table(project, result)
 
-        section_header("All Models Comparison (dP, Tout, Max Holdup)", right_text="No model marked as ground truth")
+        section_header("Cross-Checks & All Models Comparison", right_text="On-demand (keeps Run fast)")
         all_sig = (project.model_dump_json(), round(result.total_dp_pa, 2))
-        if st.session_state.get("last_all_models_sig") != all_sig:
-            st.session_state["last_all_models"] = run_all_models_comparison(project, main_result=result)
-            st.session_state["last_all_models_sig"] = all_sig
-        am_comp = st.session_state.get("last_all_models")
+        xc1, xc2 = st.columns(2, gap="small")
+        if xc1.button("Run Cross-Checks (B6 & Beggs-Brill E7)", use_container_width=True, key="btn_run_b6_e7"):
+            with st.spinner("Running B6 sanity band & independent Beggs & Brill (E7)..."):
+                st.session_state["last_sanity_comp"] = run_independent_sanity_check(project, main_result=result)
+                st.session_state["last_bb_ref"] = run_bb_reference(project, main_result=result)
+                st.session_state["last_sanity_sig"] = sanity_sig
+                st.rerun()
+        if xc2.button("Run All Models Comparison (dP, Tout, Holdup)", use_container_width=True, key="btn_run_all_models"):
+            with st.spinner("Comparing PipeBeggsAndBrills, TwoFluidPipe, PipeGray & BB E7..."):
+                st.session_state["last_all_models"] = run_all_models_comparison(project, main_result=result)
+                st.session_state["last_all_models_sig"] = all_sig
+        am_comp = st.session_state.get("last_all_models") if st.session_state.get("last_all_models_sig") == all_sig else None
         if am_comp is not None and am_comp.rows:
             st.dataframe(
                 pd.DataFrame(
@@ -554,58 +562,71 @@ def render_results_tab(
 
         section_header("Engineering Deliverables & Exports", right_text="Includes Design Basis, Hydraulics & Standards (+)")
         slug = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in project.project_name.strip().lower()).strip("_") or "pipeline_report"
+        exp_sig = (all_sig, bool(st.session_state.get("last_hydrate")), bool(st.session_state.get("last_corrosion")))
         ex1, ex2, ex3, ex4 = st.columns(4, gap="small")
         with ex1:
-            xl_bytes = export_excel_bytes(
-                project,
-                result,
-                units,
-                hydrate_res=st.session_state.get("last_hydrate"),
-                corr_res=st.session_state.get("last_corrosion"),
-                sizing_res=st.session_state.get("last_sizing"),
-                cases_res=st.session_state.get("last_cases"),
-                design_check_res=st.session_state.get("last_design_check"),
-            )
-            st.download_button(
-                "Download Excel Workbook (.xlsx)",
-                data=xl_bytes,
-                file_name=f"{slug}_workbook.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                use_container_width=True,
-                key="dl_res_xlsx",
-            )
+            if st.session_state.get("_exp_sig") == exp_sig and st.session_state.get("_exp_xlsx"):
+                st.download_button(
+                    "Download Excel (.xlsx)",
+                    data=st.session_state["_exp_xlsx"],
+                    file_name=f"{slug}_workbook.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                    key="dl_res_xlsx",
+                )
+            elif st.button("Prepare Excel (.xlsx)", use_container_width=True, key="btn_prep_xlsx"):
+                st.session_state["_exp_xlsx"] = export_excel_bytes(
+                    project,
+                    result,
+                    units,
+                    hydrate_res=st.session_state.get("last_hydrate"),
+                    corr_res=st.session_state.get("last_corrosion"),
+                    sizing_res=st.session_state.get("last_sizing"),
+                    cases_res=st.session_state.get("last_cases"),
+                    design_check_res=st.session_state.get("last_design_check"),
+                )
+                st.session_state["_exp_sig"] = exp_sig
+                st.rerun()
         with ex2:
-            html_bytes = export_html_report(
-                project,
-                result,
-                units,
-                hydrate_res=st.session_state.get("last_hydrate"),
-                corr_res=st.session_state.get("last_corrosion"),
-                design_check_res=st.session_state.get("last_design_check"),
-            )
-            st.download_button(
-                "Download HTML Report (.html)",
-                data=html_bytes,
-                file_name=f"{slug}_report.html",
-                mime="text/html",
-                use_container_width=True,
-                key="dl_res_html",
-            )
+            if st.session_state.get("_exp_sig_h") == exp_sig and st.session_state.get("_exp_html"):
+                st.download_button(
+                    "Download HTML (.html)",
+                    data=st.session_state["_exp_html"],
+                    file_name=f"{slug}_report.html",
+                    mime="text/html",
+                    use_container_width=True,
+                    key="dl_res_html",
+                )
+            elif st.button("Prepare HTML (.html)", use_container_width=True, key="btn_prep_html"):
+                st.session_state["_exp_html"] = export_html_report(
+                    project,
+                    result,
+                    units,
+                    hydrate_res=st.session_state.get("last_hydrate"),
+                    corr_res=st.session_state.get("last_corrosion"),
+                    design_check_res=st.session_state.get("last_design_check"),
+                )
+                st.session_state["_exp_sig_h"] = exp_sig
+                st.rerun()
         with ex3:
-            pdf_bytes = export_pdf_report(
-                project,
-                result,
-                units,
-                design_check_res=st.session_state.get("last_design_check"),
-            )
-            st.download_button(
-                "Download PDF Summary (.pdf)",
-                data=pdf_bytes,
-                file_name=f"{slug}_summary.pdf",
-                mime="application/pdf",
-                use_container_width=True,
-                key="dl_res_pdf",
-            )
+            if st.session_state.get("_exp_sig_p") == exp_sig and st.session_state.get("_exp_pdf"):
+                st.download_button(
+                    "Download PDF (.pdf)",
+                    data=st.session_state["_exp_pdf"],
+                    file_name=f"{slug}_summary.pdf",
+                    mime="application/pdf",
+                    use_container_width=True,
+                    key="dl_res_pdf",
+                )
+            elif st.button("Prepare PDF (.pdf)", use_container_width=True, key="btn_prep_pdf"):
+                st.session_state["_exp_pdf"] = export_pdf_report(
+                    project,
+                    result,
+                    units,
+                    design_check_res=st.session_state.get("last_design_check"),
+                )
+                st.session_state["_exp_sig_p"] = exp_sig
+                st.rerun()
         with ex4:
             st.download_button(
                 "Download Sections CSV (.csv)",

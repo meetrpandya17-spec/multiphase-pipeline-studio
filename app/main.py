@@ -13,7 +13,6 @@ from core.fluids import _ensure_java_home, get_component_database, get_jneqsim
 
 _ensure_java_home()
 
-import neqsim
 import pandas as pd
 import streamlit as st
 
@@ -75,6 +74,17 @@ PIPE_MODEL_DESCRIPTIONS = {
     "TwoFluidPipe": "1D steady-state mechanistic two-fluid model with separate momentum balances and stratified/annular/slug closures.",
     "PipeGray": "Wet-gas and condensate pipeline correlation (restricted to ISOTHERMAL mode in NeqSim).",
 }
+
+
+@st.cache_data(show_spinner=False)
+def _get_neqsim_version() -> str:
+    """Cache NeqSim package version lookup so reruns never scan dist-info on disk."""
+    import importlib.metadata
+
+    try:
+        return importlib.metadata.version("neqsim")
+    except importlib.metadata.PackageNotFoundError:
+        return "3.30.0"
 
 
 @st.cache_resource(show_spinner="Initializing NeqSim thermodynamic engine...")
@@ -140,6 +150,11 @@ def main() -> None:
             "last_scale_res",
             "last_design_check",
             "last_design_check_sig",
+            "last_sanity_sig",
+            "last_sanity_comp",
+            "last_bb_ref",
+            "last_all_models",
+            "last_all_models_sig",
         ):
             st.session_state.pop(_sk, None)
         if sim_res is not None:
@@ -252,12 +267,7 @@ def main() -> None:
 
     # Bottom dock: Messages + Status bar
     messages_dock(issues, st.session_state.get("run_logs", []), pal)
-    import importlib.metadata
-
-    try:
-        neqsim_ver = importlib.metadata.version("neqsim")
-    except importlib.metadata.PackageNotFoundError:
-        neqsim_ver = str(getattr(neqsim, "__version__", "unknown"))
+    neqsim_ver = _get_neqsim_version()
     last_run_str = str(st.session_state.get("last_run_ts", "Not run"))
     status_bar(project, units, wb_state, neqsim_ver, last_run_str, pal)
 
