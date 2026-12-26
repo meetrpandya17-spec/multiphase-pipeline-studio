@@ -603,7 +603,7 @@ def check_eos_agreement(
             liq_mol_frac=liq_f,
         )
 
-    raw_rows, _ = run_parallel_jvm_tasks(list(eos_candidates[:3]), _run_one, max_workers=3)
+    raw_rows, _ = run_parallel_jvm_tasks(list(eos_candidates[:3]), _run_one, max_workers=1)
     rows: list[EosAgreementRow] = [r for r in raw_rows if r is not None]
 
     ok_rows = [r for r in rows if r.success]

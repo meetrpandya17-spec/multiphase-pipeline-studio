@@ -133,7 +133,7 @@ def _interp_pressure(nodes_dist: list[float], nodes_p: list[float], target_d: fl
 def run_monte_carlo_uncertainty(
     project: ProjectConfig,
     spec: UncertaintySpec,
-    max_workers: int = 4,
+    max_workers: int = 1,
     progress_cb: Callable[[int, int], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> UncertaintyResult:
@@ -161,16 +161,25 @@ def run_monte_carlo_uncertainty(
     cancelled = False
     batch_size = max(1, max_workers)
 
-    with ThreadPoolExecutor(max_workers=batch_size) as executor:
-        for start in range(0, len(cases), batch_size):
+    if batch_size <= 1:
+        for case in cases:
             if cancel_check is not None and cancel_check():
                 cancelled = True
                 break
-            chunk = cases[start : start + batch_size]
-            chunk_res = list(executor.map(_run_one_threadsafe, chunk))
-            completed_runs.extend(chunk_res)
+            completed_runs.append(_run_one_threadsafe(case))
             if progress_cb is not None:
                 progress_cb(len(completed_runs), n)
+    else:
+        with ThreadPoolExecutor(max_workers=batch_size) as executor:
+            for start in range(0, len(cases), batch_size):
+                if cancel_check is not None and cancel_check():
+                    cancelled = True
+                    break
+                chunk = cases[start : start + batch_size]
+                chunk_res = list(executor.map(_run_one_threadsafe, chunk))
+                completed_runs.extend(chunk_res)
+                if progress_cb is not None:
+                    progress_cb(len(completed_runs), n)
 
     ok_runs = [r for r in completed_runs if r.success and r.nodes]
     failed_count = len(completed_runs) - len(ok_runs)

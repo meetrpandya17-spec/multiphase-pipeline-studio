@@ -104,7 +104,7 @@ class HeatmapResult(BaseModel):
 def run_coupled_sizing_study(
     project: ProjectConfig,
     constraints: SizingConstraintSpec,
-    max_workers: int = 4,
+    max_workers: int = 1,
     progress_cb: Callable[[int, int], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
     target_section_index: int | None = None,
@@ -367,7 +367,7 @@ def run_diameter_flow_heatmap(
     project: ProjectConfig,
     flow_factors: tuple[float, ...] = (0.5, 0.75, 1.0, 1.25, 1.5),
     n_sizes: int = 6,
-    max_workers: int = 4,
+    max_workers: int = 1,
     progress_cb: Callable[[int, int], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> HeatmapResult:

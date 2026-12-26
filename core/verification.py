@@ -719,7 +719,7 @@ def run_all_preset_invariants(
         viols = check_result_invariants(res)
         return [f"{pname} [{model}]: " + "; ".join(viols)] if viols else []
 
-    out_lists, _ = run_parallel_jvm_tasks(items, _run_case, max_workers=4)
+    out_lists, _ = run_parallel_jvm_tasks(items, _run_case, max_workers=1)
     failures: list[str] = [msg for sub in out_lists if sub for msg in sub]
 
     passed = len(failures) == 0

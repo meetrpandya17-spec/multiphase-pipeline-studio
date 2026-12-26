@@ -172,7 +172,7 @@ def _run_one_threadsafe(proj: ProjectConfig) -> SimulationResult:
             jpype.java.lang.Thread.detach()
 
 
-def _run_batch(cases: list[ProjectConfig], max_workers: int = 4) -> list[SimulationResult]:
+def _run_batch(cases: list[ProjectConfig], max_workers: int = 1) -> list[SimulationResult]:
     """Execute independent simulations in parallel using ThreadPoolExecutor with safe JVM attach."""
     if not cases:
         return []
@@ -227,7 +227,7 @@ def _scale_water(p: ProjectConfig, f: float) -> ProjectConfig:
 def run_tornado_sensitivity(
     project: ProjectConfig,
     delta_frac: float = 0.20,
-    max_workers: int = 4,
+    max_workers: int = 1,
 ) -> TornadoResult:
     """Perturb 6 parameters by +/- delta_frac around baseline and rank by pressure-drop swing."""
     base_res = _run_one_threadsafe(project)
@@ -323,7 +323,7 @@ def run_tornado_sensitivity(
 def run_flow_sweep(
     project: ProjectConfig,
     factors: tuple[float, ...] = (0.5, 0.75, 1.0, 1.25, 1.5),
-    max_workers: int = 4,
+    max_workers: int = 1,
 ) -> SweepResult:
     """Run parametric sweep of flow rate factors around baseline."""
     cases = [_scale_flow(project, f) for f in factors]
@@ -351,7 +351,7 @@ def run_flow_sweep(
 def run_diameter_sweep(
     project: ProjectConfig,
     factors: tuple[float, ...] = (0.6, 0.8, 1.0, 1.2, 1.4, 1.6),
-    max_workers: int = 4,
+    max_workers: int = 1,
 ) -> SweepResult:
     """Run parametric sweep of pipe diameter scale factors around baseline."""
     base_d = next((s.diameter_m for s in project.sections if s.length_m > 0), 0.15)
@@ -383,7 +383,7 @@ def solve_pipe_diameter(
     max_erosional_ratio: float = 1.0,
     max_velocity_m_s: float = 25.0,
     schedule_filter: str = "STD",
-    max_workers: int = 4,
+    max_workers: int = 1,
 ) -> SizingResult:
     """Evaluate all standard ASME NPS/Schedule candidates against hydraulic limits."""
     filt = schedule_filter.strip().upper()

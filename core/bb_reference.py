@@ -558,7 +558,7 @@ def run_all_models_comparison(
         solved["pg"] = main_result
 
     if tasks:
-        raw_out, _ = run_parallel_jvm_tasks(tasks, _exec_task, max_workers=min(4, len(tasks)))
+        raw_out, _ = run_parallel_jvm_tasks(tasks, _exec_task, max_workers=1)
         for res_item in raw_out:
             if res_item is not None:
                 k_out, val_out = res_item

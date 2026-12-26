@@ -30,7 +30,7 @@ def run_in_jvm_thread(fn: Callable[[TIn], TOut], item: TIn) -> TOut:
 def run_parallel_jvm_tasks(
     items: list[TIn],
     worker_fn: Callable[[TIn], TOut],
-    max_workers: int = 4,
+    max_workers: int = 1,
     progress_cb: Callable[[int, int], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> tuple[list[TOut | None], bool]:

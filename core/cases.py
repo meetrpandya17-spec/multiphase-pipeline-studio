@@ -140,7 +140,7 @@ def build_project_for_case(project: ProjectConfig, case: OperatingCaseSpec) -> P
 def run_operating_cases(
     project: ProjectConfig,
     cases: list[OperatingCaseSpec] | None = None,
-    max_workers: int = 4,
+    max_workers: int = 1,
     progress_cb: Callable[[int, int], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
 ) -> OperatingCasesEnvelope:
