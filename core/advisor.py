@@ -530,16 +530,18 @@ def advise_models(
             "Note: PipeGray requires switching thermal mode to ISOTHERMAL."
         )
     elif is_wet_gas_or_cond:
-        rec_pipes = ["PipeBeggsAndBrills", "TwoFluidPipe", "PipeGray"]
+        rec_pipes = ["TwoFluidPipe", "PipeBeggsAndBrills", "PipeGray"]
         pipe_advice = (
-            f"Wet gas / condensate at {p_bar:.1f} bar ({thermal_mode}): Beggs & Brill and TwoFluidPipe "
-            "both resolve full temperature profiles; switch to ISOTHERMAL if you want to use PipeGray."
+            f"Wet gas / condensate at {p_bar:.1f} bar ({thermal_mode}): Two-Fluid Mechanistic (TwoFluidPipe) "
+            "is ranked first based on closer agreement with OLGA 2025.1.0 on published lean gas-condensate cases "
+            "than Beggs & Brill; use PipeBeggsAndBrills as a fast cross-check (or switch to ISOTHERMAL for PipeGray)."
         )
     else:
-        rec_pipes = ["PipeBeggsAndBrills", "TwoFluidPipe"]
+        rec_pipes = ["TwoFluidPipe", "PipeBeggsAndBrills"]
         pipe_advice = (
             f"Horizontal/gentle multiphase flow (max angle {max_abs_ang:.1f} deg) at {p_bar:.1f} bar: "
-            "Beggs & Brill is the fast empirical default; TwoFluidPipe provides an independent mechanistic check."
+            "Two-Fluid Mechanistic (TwoFluidPipe) is ranked first for stronger mass/momentum physics than "
+            "empirical Beggs & Brill (which shows large 3-phase errors in OSTI 940760). Keep PipeBeggsAndBrills as a fast cross-check."
         )
 
     if p_bar >= 60.0:
