@@ -467,6 +467,13 @@ def render_help_panel_if_open() -> None:
             "- Multiphase pipe correlations solve in NeqSim (`PipeBeggsAndBrills` default with Haaland 1983 friction).\n"
             "- Terms marked with a dagger (`†`) — section dP decomposition, Crane fitting losses, liquid inventory, flow-map boundaries, and Monte Carlo quantiles — are computed outside NeqSim."
         )
+        st.markdown(
+            "**Benchmark Summary & Model Limits (`docs/VALIDATION.md`):**\n"
+            "- **Single-phase smooth pipe (McKeon 2004 Superpipe, n=18):** `~1.1%` Darcy `f` MAPE (`100%` within `±5%`).\n"
+            "- **Vertical 3-phase (TUFFP / OSTI 940760, 401 cases):** Beggs & Brill `~20.4%` MAPE.\n"
+            "- **Horizontal / slug 3-phase (OSTI 940760):** Beggs & Brill `~233%` MAPE (438 cases) / `~93%` MAPE in Hall slug flow (107 cases). Always compare models and calibrate to field data before final design.\n"
+            "- **Intermittent over-prediction (Tengesdal 2002, 55 runs):** Beggs & Brill flagged `8/15` stable flowline and `9/15` stable riser runs as `INTERMITTENT`."
+        )
         if st.button("Close Help", type="primary", key="btn_close_help"):
             st.session_state["show_help_dialog"] = False
             st.rerun()

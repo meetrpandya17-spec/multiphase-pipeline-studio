@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from core.fluids import build_neqsim_fluid, get_jneqsim, run_tp_flash
 from core.logging_config import get_logger
 from core.pipeline import resolve_section_geometry
-from core.results import ComponentSpec, FluidConfig, PipeSectionConfig
+from core.results import ComponentSpec, FluidConfig, PipeSectionConfig, SimulationResult
 
 logger = get_logger(__name__)
 
@@ -461,12 +461,15 @@ def advise_models(
     # Single-phase inlet check
     is_single_phase_inlet = False
     is_wet_gas_or_cond = False
+    n_inlet_phases = 0
     try:
         _, flash = run_tp_flash(
             FluidConfig(eos=current_eos, basis=fluid_basis if fluid_basis in ("mol%", "mass%", "flow") else "mol%", components=active),  # type: ignore[arg-type]
             temperature_k,
             pressure_pa,
         )
+        if flash.success:
+            n_inlet_phases = int(flash.n_phases)
         if flash.success and flash.n_phases == 1:
             is_single_phase_inlet = True
             ph_name = flash.phases[0].phase_name if flash.phases else "single-phase"
@@ -477,6 +480,24 @@ def advise_models(
                 is_wet_gas_or_cond = True
     except (jpype.JException, RuntimeError, ValueError, TypeError) as exc:
         logger.warning("Model advisor inlet TP flash failed for %s: %s", current_eos, exc, exc_info=True)
+
+    if n_inlet_phases >= 3:
+        if steep_or_vert:
+            pipe_warnings.append(
+                "3-phase multiphase flow (gas + oil + water): TUFFP / OSTI 940760 reports Beggs & Brill "
+                "vertical 3-phase MAPE of 20.4% (401 cases). Compare pipe models and calibrate against test points."
+            )
+        else:
+            pipe_warnings.append(
+                "Horizontal/near-horizontal 3-phase flow (gas + oil + water): TUFFP / OSTI 940760 reports Beggs & Brill "
+                "MAPE of 232.9% (438 cases) and 92.9% in Hall slug flow (107 cases). "
+                "Treat raw dP/holdup as screening only — compare models and use Multi-Point Calibration."
+            )
+    elif n_inlet_phases == 2 and not is_single_phase_inlet:
+        pipe_warnings.append(
+            "Multiphase regime caution: Tengesdal (2002, 55 runs) shows Beggs & Brill flags INTERMITTENT flow on "
+            "8/15 stable flowline and 9/15 stable riser runs. Check holdup spread across models before sizing slug catchers."
+        )
 
     # Pipe model ranking based on layout, inclination, pressure, thermal mode & phase split
     p_bar = pressure_pa / 100_000.0
@@ -638,4 +659,58 @@ def check_eos_agreement(
         viscosity_spread_pct=round(mu_spread, 2),
         phase_count_differs=phase_diff,
         warnings=warnings,
+    )
+
+
+def compute_accuracy_evidence_badge(sim_result: SimulationResult | None) -> tuple[str, str, str]:
+    """Return `(badge_label, tone, detail)` summarizing benchmark evidence for a solved run.
+
+    `tone` is one of `"ok"`, `"info"`, `"warning"`. Values cite `docs/VALIDATION.md` Section 6.3.
+    """
+    if sim_result is None or not sim_result.success or not sim_result.nodes:
+        return ("No solved run", "info", "Run a simulation to inspect accuracy evidence.")
+
+    pipe_nodes = [n for n in sim_result.nodes if n.flow_regime != "FITTING"]
+    if not pipe_nodes:
+        return ("Fitting only", "info", "No pipe sections evaluated.")
+
+    if all(n.n_phases == 1 for n in pipe_nodes):
+        return (
+            "Single-phase: benchmarked ~1% Darcy f MAPE (McKeon 2004 Superpipe, n=18)",
+            "ok",
+            "Smooth-pipe GERG-2008 / SRK friction matched McKeon et al. (2004) within ±5% on 100% of runs.",
+        )
+
+    max_ph = max(n.n_phases for n in pipe_nodes)
+    has_vertical = any(
+        s.section_type in ("Vertical up", "Vertical down")
+        for s in sim_result.sections
+    )
+    has_intermittent = any(
+        "SLUG" in (n.flow_regime or "").upper() or "INTERMITTENT" in (n.flow_regime or "").upper()
+        for n in pipe_nodes
+    )
+
+    if max_ph >= 3 and not has_vertical:
+        return (
+            "High uncertainty: horiz. 3-phase B&B MAPE 232.9% (OSTI 940760) — compare & calibrate",
+            "warning",
+            "TUFFP / OSTI 940760 (438 horiz 3-phase cases; 92.9% MAPE on 107 Hall slug cases). Run All Models Comparison and Multi-Point Calibration.",
+        )
+    if max_ph >= 3 and has_vertical:
+        return (
+            "Moderate uncertainty: vertical 3-phase B&B MAPE 20.4% (OSTI 940760)",
+            "warning",
+            "TUFFP / OSTI 940760 (401 vertical 3-phase cases). Cross-check holdup before sizing risers or slug catchers.",
+        )
+    if has_intermittent:
+        return (
+            "Regime caution: intermittent/slug predicted (Tengesdal 2002: 8/15–9/15 false positives)",
+            "warning",
+            "Beggs & Brill over-predicts intermittent flow on stable lines; compare models and check holdup spread.",
+        )
+    return (
+        "Multiphase correlation: not validated against field data (compare models)",
+        "warning",
+        "Check All Models Comparison and calibrate with test points where available (see docs/VALIDATION.md).",
     )

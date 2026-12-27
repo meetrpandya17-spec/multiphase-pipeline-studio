@@ -27,6 +27,7 @@ from app.widgets import (
     stream_composition_table,
     stream_table,
 )
+from core.advisor import compute_accuracy_evidence_badge
 from core.blowdown import simulate_approximate_blowdown
 from core.bb_reference import BbReferenceResult, run_all_models_comparison, run_bb_reference
 from core.cases import run_operating_cases
@@ -583,6 +584,11 @@ def render_results_tab(
         fig_pmu = build_phase_viscosity_figure(result, units, pal)
 
     if view == "summary":
+        ev_label, ev_tone, ev_detail = compute_accuracy_evidence_badge(result)
+        if ev_tone == "ok":
+            st.success(f"**Accuracy Evidence:** {ev_label} — {ev_detail}")
+        else:
+            st.warning(f"**Accuracy Evidence:** {ev_label} — {ev_detail}")
         section_header("Process Flowsheet Diagram (PFD)", right_text=f"{project.fluid.eos} | {project.conditions.pipe_model.replace('Pipe', '')}")
         _render_pfd_svg(project, result, units, pal)
 
