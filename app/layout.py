@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import html
-import os
 from datetime import datetime
 from pathlib import Path
 
@@ -13,7 +12,10 @@ import streamlit as st
 from app.widgets import NODE_MARKER_TEXT, append_run_log
 from core.checks import has_blocking_errors
 from core.fluids import EOS_CATALOG
-from core.pipeline import run_pipeline_simulation
+from core.hosted import is_hosted_env, one_at_a_time
+from core.pipeline import run_pipeline_simulation as _run_pipeline_simulation
+
+run_pipeline_simulation = one_at_a_time(_run_pipeline_simulation)
 from core.results import (
     ProjectConfig,
     SimulationResult,
@@ -355,7 +357,7 @@ def render_command_bar(
 
     with c_save:
         with st.popover("Save", use_container_width=True):
-            is_hosted = bool(os.environ.get("SPACE_ID") or os.environ.get("STREAMLIT_SHARING_MODE") or os.environ.get("RENDER"))
+            is_hosted = is_hosted_env()
             slug = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in project.project_name.strip().lower()).strip("_") or "pipeline_project"
             if not is_hosted:
                 if st.button("Save to projects/", use_container_width=True, key="cmd_save_local"):

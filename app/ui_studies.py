@@ -482,12 +482,15 @@ def _render_uncertainty(
         st.error("Resolve blocking configuration errors before running Monte Carlo uncertainty.")
         return
 
-    section_header("Monte Carlo Uncertainty Propagation (N <= 200)", right_text="Latin Hypercube Sampling (+)")
+    mc_cap = 50 if IS_HOSTED else 200
+    section_header(f"Monte Carlo Uncertainty Propagation (N <= {mc_cap})", right_text="Latin Hypercube Sampling (+)")
+    if IS_HOSTED:
+        st.caption("Hosted mode caps Monte Carlo at 50 runs to stay within server memory/timeout limits.")
     c1, c2 = st.columns(2, gap="medium")
     with c1:
         n_samples = prop_row(
             "Sample Count (N)",
-            lambda: st.number_input("Samples", min_value=5, max_value=50 if IS_HOSTED else 200, value=30, step=5, key=f"mc_n_{rev}", label_visibility="collapsed"),
+            lambda: st.number_input("Samples", min_value=5, max_value=mc_cap, value=30, step=5, key=f"mc_n_{rev}", label_visibility="collapsed"),
             unit="runs",
             required=True,
             pal=pal,
