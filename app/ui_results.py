@@ -548,6 +548,8 @@ def render_results_tab(
                 st.session_state["last_all_models_sig"] = all_sig
         am_comp = st.session_state.get("last_all_models") if st.session_state.get("last_all_models_sig") == all_sig else None
         if am_comp is not None and am_comp.rows:
+            for dw in am_comp.divergence_warnings:
+                st.warning(dw)
             st.dataframe(
                 pd.DataFrame(
                     [
@@ -677,6 +679,27 @@ def render_results_tab(
 
     elif view == "profiles":
         section_header("Pipeline Elevation & Axial Hydraulics", right_text="Stacked Shared-X Profiles")
+        _all_sig_p = (project.model_dump_json(), round(result.total_dp_pa, 2))
+        _am_p = st.session_state.get("last_all_models") if st.session_state.get("last_all_models_sig") == _all_sig_p else None
+        if _am_p is not None and _am_p.rows:
+            for _dw in _am_p.divergence_warnings:
+                st.warning(_dw)
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Model": r.model_name,
+                            "Status": r.status,
+                            f"dP ({p_u})": round(pressure_from_si(r.dp_pa, p_u), 3) if r.dp_pa is not None else None,
+                            "Max Holdup": round(r.max_holdup, 4) if r.max_holdup is not None else None,
+                        }
+                        for r in _am_p.rows
+                        if r.model_name.startswith(("PipeBeggsAndBrills", "TwoFluidPipe", "PipeGray"))
+                    ]
+                ),
+                use_container_width=True,
+                hide_index=True,
+            )
         st.plotly_chart(fig_schematic, use_container_width=True, key="chart_hyd_schematic", config=get_chart_config("pipeline_schematic"))
         st.plotly_chart(fig_profile, use_container_width=True, key="chart_hyd_profile", config=get_chart_config("pipeline_profile"))
         c1, c2 = st.columns(2, gap="medium")

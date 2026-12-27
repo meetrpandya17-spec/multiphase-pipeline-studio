@@ -818,6 +818,7 @@ def _run_pipe_section(
                 )
             pipe.setAdiabatic(False)
             pipe.setAmbientTemperature(eff_amb_k)
+            pipe.setSurfaceTemperature(eff_amb_k, "K")
             pipe.setHeatTransferCoefficient(eff_u)
 
         pipe.run()

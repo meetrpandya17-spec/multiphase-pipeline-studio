@@ -402,6 +402,22 @@ def append_post_run_warnings(result: SimulationResult) -> list[ValidationIssue]:
                 )
             )
 
+    if result.pipe_model == "TwoFluidPipe" and result.nodes:
+        # Check coarse thermal discretization (first-order upwind cell balance)
+        n_cells = max(len([n for n in result.nodes if n.section_index == s.index]) for s in result.sections) if result.sections else 0
+        if 0 < n_cells < 40 and abs(result.outlet_temperature_k - result.inlet_temperature_k) > 2.0:
+            post.append(
+                ValidationIssue(
+                    level="warning",
+                    category="Mesh",
+                    message=(
+                        f"TwoFluidPipe coarse thermal mesh ({n_cells} nodes/section): first-order energy balance "
+                        "can shift outlet T by > 0.5 C when doubling cells. Increase increments to >= 40 locally "
+                        "for converged thermal profiles."
+                    ),
+                )
+            )
+
     return post
 
 

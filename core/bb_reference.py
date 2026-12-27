@@ -505,10 +505,47 @@ class AllModelsComparisonResult(BaseModel):
     """Side-by-side hydraulic comparison across all active pipe models + E7."""
 
     rows: list[AllModelsRow] = Field(default_factory=list)
+    divergence_warnings: list[str] = Field(default_factory=list)
     disclaimer: str = (
         "All models shown are steady-state approximations with differing closures; "
         "none is marked as validated ground truth."
     )
+
+
+def compute_model_spread_warnings(rows: list[AllModelsRow], threshold_pct: float = 20.0) -> list[str]:
+    """Flag when solved NeqSim pipe models disagree by more than `threshold_pct` (max - min) / max."""
+    neqsim_rows = [
+        r
+        for r in rows
+        if r.status == "Solved"
+        and r.model_name.startswith(("PipeBeggsAndBrills", "TwoFluidPipe", "PipeGray"))
+    ]
+    if len(neqsim_rows) < 2:
+        return []
+
+    warnings: list[str] = []
+    dp_vals = [r.dp_pa for r in neqsim_rows if r.dp_pa is not None and r.dp_pa > 0.0]
+    if len(dp_vals) >= 2:
+        dp_max, dp_min = max(dp_vals), min(dp_vals)
+        spread = (dp_max - dp_min) / dp_max * 100.0
+        if spread > threshold_pct:
+            warnings.append(
+                f"Pressure drop differs by {spread:.0f}% across models "
+                f"({dp_min/1e5:.3f} to {dp_max/1e5:.3f} bar, > {threshold_pct:.0f}% threshold)."
+            )
+
+    hl_vals = [r.max_holdup for r in neqsim_rows if r.max_holdup is not None and r.max_holdup > 1e-4]
+    if len(hl_vals) >= 2:
+        hl_max, hl_min = max(hl_vals), min(hl_vals)
+        spread = (hl_max - hl_min) / hl_max * 100.0
+        if spread > threshold_pct:
+            warnings.append(
+                f"Max liquid holdup differs by {spread:.0f}% across models "
+                f"({hl_min:.4f} to {hl_max:.4f}, > {threshold_pct:.0f}% threshold). "
+                "Holdup directly affects slugging and wetted-wall corrosion predictions."
+            )
+
+    return warnings
 
 
 def run_all_models_comparison(
@@ -662,4 +699,7 @@ def run_all_models_comparison(
             )
         )
 
-    return AllModelsComparisonResult(rows=rows)
+    return AllModelsComparisonResult(
+        rows=rows,
+        divergence_warnings=compute_model_spread_warnings(rows, threshold_pct=20.0),
+    )

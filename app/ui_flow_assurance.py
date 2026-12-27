@@ -12,6 +12,7 @@ from app.charts import (
     build_hydrate_subcooling_profile_figure,
 )
 from app.widgets import append_run_log, prop_row, section_header
+from core.bb_reference import run_all_models_comparison
 from core.cases import run_operating_cases
 from core.cooldown import compute_all_sections_cooldown
 from core.corrosion import compute_corrosion_envelope, compute_corrosion_profile
@@ -28,6 +29,7 @@ from core.units import (
 )
 
 run_operating_cases = one_at_a_time(run_operating_cases)
+run_all_models_comparison = one_at_a_time(run_all_models_comparison)
 compute_hydrate_analysis = one_at_a_time(compute_hydrate_analysis)
 compute_hydrate_envelope = one_at_a_time(compute_hydrate_envelope)
 compute_corrosion_profile = one_at_a_time(compute_corrosion_profile)
@@ -246,6 +248,51 @@ def _render_hydrates_view(
         st.caption(n)
 
 
+def _render_cross_model_spread(
+    project: ProjectConfig,
+    result: SimulationResult | None,
+    units: UnitPreferences,
+    key_prefix: str,
+) -> None:
+    """Show Beggs & Brill, Two-Fluid, and Gray side-by-side with >20% divergence warnings."""
+    if result is None or not result.success:
+        return
+    p_u = units.pressure
+    all_sig = (project.model_dump_json(), round(result.total_dp_pa, 2))
+    section_header("Cross-Model Check (Beggs & Brill vs Two-Fluid vs Gray)", right_text="Flags > 20% spread")
+    am_comp = (
+        st.session_state.get("last_all_models")
+        if st.session_state.get("last_all_models_sig") == all_sig
+        else None
+    )
+    if am_comp is None:
+        if st.button("Compare Pipe Models Side-by-Side", key=f"btn_cmp_{key_prefix}"):
+            with st.spinner("Comparing PipeBeggsAndBrills, TwoFluidPipe & PipeGray..."):
+                st.session_state["last_all_models"] = run_all_models_comparison(project, main_result=result)
+                st.session_state["last_all_models_sig"] = all_sig
+                st.rerun()
+        return
+
+    for dw in am_comp.divergence_warnings:
+        st.warning(dw)
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Model": r.model_name,
+                    "Status": r.status,
+                    f"dP ({p_u})": round(pressure_from_si(r.dp_pa, p_u), 3) if r.dp_pa is not None else None,
+                    "Max Holdup": round(r.max_holdup, 4) if r.max_holdup is not None else None,
+                }
+                for r in am_comp.rows
+                if r.model_name.startswith(("PipeBeggsAndBrills", "TwoFluidPipe", "PipeGray"))
+            ]
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
 def _render_corrosion_view(
     project: ProjectConfig,
     result: SimulationResult | None,
@@ -342,6 +389,7 @@ def _render_corrosion_view(
         )
     for n in corr.notes:
         st.caption(n)
+    _render_cross_model_spread(project, result, units, key_prefix="corr")
 
 
 def _render_slugging_view(
@@ -414,6 +462,7 @@ def _render_slugging_view(
 
     section_header("Wax Appearance Temperature (WAT)")
     st.info(f"Module Disabled (Unavailable in Current NeqSim Setup): {sl.wax_unavailable_reason}")
+    _render_cross_model_spread(project, result, units, key_prefix="slug")
     if sl.service_mode == "Liquid":
         section_header("Liquid-Line Joukowsky Surge Screening (+)", right_text="Single-phase liquid water-hammer screening")
         sc1, sc2 = st.columns(2)
