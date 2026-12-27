@@ -20,6 +20,11 @@ from core.fluids import (
 )
 from core.results import ComponentSpec, PlusFractionSpec, ProjectConfig, TbpCutSpec
 from core.units import UnitPreferences, pressure_from_si, temperature_from_si
+from core.hosted import one_at_a_time
+
+compute_phase_envelope_cached = one_at_a_time(compute_phase_envelope_cached)
+check_eos_agreement = one_at_a_time(check_eos_agreement)
+advise_models = one_at_a_time(advise_models)
 
 
 def render_fluid_tab(

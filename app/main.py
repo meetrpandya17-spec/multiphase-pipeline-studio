@@ -60,6 +60,9 @@ from core.units import (
     temperature_to_si,
 )
 from core.verification import run_mesh_convergence
+from core.hosted import one_at_a_time
+
+run_mesh_convergence = one_at_a_time(run_mesh_convergence)
 
 logger = get_logger(__name__)
 
@@ -569,6 +572,8 @@ def _render_run_tab(
     )
 
     from core.advisor import advise_models
+
+    advise_models = one_at_a_time(advise_models)
 
     model_opts = list(PIPE_MODEL_LABELS.keys())
     sel_model = prop_row(

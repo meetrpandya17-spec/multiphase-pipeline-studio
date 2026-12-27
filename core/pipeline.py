@@ -18,6 +18,7 @@ from core.crosscheck import (
     compute_fitting_k,
 )
 from core.fluids import build_neqsim_fluid, get_jneqsim
+from core.hosted import is_hosted_env
 from core.logging_config import get_logger
 from core.results import (
     InlineFittingSpec,
@@ -36,6 +37,10 @@ from core.units import G_ACCEL, pressure_from_si
 logger = get_logger(__name__)
 
 GRAVITY = G_ACCEL
+
+# Outlet pressure at which these NeqSim models silently stop instead of failing
+SOLVER_FLOOR_PA = {"TwoFluidPipe": 100_000.0, "PipeGray": 10_000.0}
+HOSTED_TWO_FLUID_MAX_CELLS = 50
 
 # Standard minor-loss coefficients K (dimensionless, velocity-head basis)
 TYPICAL_FITTING_K: dict[str, float] = {
@@ -427,7 +432,12 @@ def run_pipeline_simulation(project: ProjectConfig) -> SimulationResult:
             success=False,
             pipe_model=cond.pipe_model,
             eos=project.fluid.eos,
-            error_message=str(exc),
+            error_message=(
+                "Line cannot deliver this rate: pressure falls to zero before the outlet. "
+                "Reduce rate or length, or raise inlet pressure or diameter."
+                if "Non-positive pipeline pressure" in str(exc) or "Outlet pressure is negative" in str(exc)
+                else str(exc)
+            ),
             error_details=tb,
             warnings=issues,
         )
@@ -657,6 +667,10 @@ def _run_pipe_section(
     p_in_pa = float(inlet_stream.getPressure("bara")) * 100_000.0
     t_in_k = float(inlet_stream.getTemperature("K"))
     notes: list[str] = []
+
+    if cond.pipe_model == "TwoFluidPipe" and is_hosted_env() and n_inc > HOSTED_TWO_FLUID_MAX_CELLS:
+        n_inc = HOSTED_TWO_FLUID_MAX_CELLS
+        notes.append(f"Hosted server: Two-Fluid cells capped at {HOSTED_TWO_FLUID_MAX_CELLS}.")
 
     if cond.pipe_model == "PipeBeggsAndBrills":
         PipeCls = jneqsim.process.equipment.pipeline.PipeBeggsAndBrills
@@ -961,6 +975,13 @@ def _run_pipe_section(
             "Increase inlet pressure, enlarge diameter, or reduce flow rate/length."
         )
 
+    floor_pa = SOLVER_FLOOR_PA.get(cond.pipe_model)
+    if floor_pa is not None and p_out_pipe_pa <= floor_pa * 1.001:
+        raise PipelineSimulationError(
+            f"Line cannot deliver this rate: section {sec.name!r} reached the solver pressure floor "
+            f"({floor_pa / 1e5:.1f} bara). Reduce rate or length, or raise inlet pressure or diameter."
+        )
+
     # Optional minor loss K + inline section fittings (computed outside NeqSim)
     rho_end = raw_rhom[-1] if raw_rhom else 1.0
     mu_end = raw_mum[-1] if raw_mum else 1.8e-5
@@ -1101,6 +1122,11 @@ def _run_pipe_section(
                 mach_number=mach_j,
                 flash_warning=snap["warning"],
             )
+        )
+
+    if any(n.mach_number is not None and n.mach_number >= 1.0 for n in nodes):
+        raise PipelineSimulationError(
+            f"Line cannot deliver this rate: flow reaches sonic velocity (Mach >= 1) in section {sec.name!r}."
         )
 
     hls = [n.liquid_holdup for n in nodes]

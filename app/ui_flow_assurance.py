@@ -28,6 +28,11 @@ from core.units import (
 )
 
 run_operating_cases = one_at_a_time(run_operating_cases)
+compute_hydrate_analysis = one_at_a_time(compute_hydrate_analysis)
+compute_hydrate_envelope = one_at_a_time(compute_hydrate_envelope)
+compute_corrosion_profile = one_at_a_time(compute_corrosion_profile)
+compute_corrosion_envelope = one_at_a_time(compute_corrosion_envelope)
+compute_all_sections_cooldown = one_at_a_time(compute_all_sections_cooldown)
 
 
 def render_flow_assurance_tab(

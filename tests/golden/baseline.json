@@ -1,0 +1,44 @@
+{
+  "Air-Water (Two-Phase)": {
+    "max_holdup": 0.01245428295130571,
+    "outlet_pressure_pa": 963786.519381555,
+    "outlet_temperature_k": 295.80927130599537,
+    "success": 1.0,
+    "total_dp_pa": 36213.48061844497
+  },
+  "CO2-Water (Dense/Gas + Aqueous)": {
+    "max_holdup": 0.10441656182735685,
+    "outlet_pressure_pa": 5510325.982701736,
+    "outlet_temperature_k": 297.4163804854689,
+    "success": 1.0,
+    "total_dp_pa": 489674.0172982644
+  },
+  "Hydrogen-Water (Two-Phase)": {
+    "max_holdup": 0.01978178124735488,
+    "outlet_pressure_pa": 2462545.8781663575,
+    "outlet_temperature_k": 301.2098384900096,
+    "success": 1.0,
+    "total_dp_pa": 537454.1218336425
+  },
+  "Light Hydrocarbon Mix (C1-C2-C3-nC5)": {
+    "max_holdup": 0.044724644837694436,
+    "outlet_pressure_pa": 4281057.152099505,
+    "outlet_temperature_k": 302.73903189921276,
+    "success": 1.0,
+    "total_dp_pa": 718942.8479004949
+  },
+  "Wet Gas (Hydrocarbons + Water)": {
+    "max_holdup": 0.02554808909892305,
+    "outlet_pressure_pa": 5781239.882948078,
+    "outlet_temperature_k": 309.16877058583714,
+    "success": 1.0,
+    "total_dp_pa": 718760.1170519218
+  },
+  "sample_wet_gas_flowline": {
+    "max_holdup": 0.22117918977340184,
+    "outlet_pressure_pa": 5184672.331198876,
+    "outlet_temperature_k": 315.18192251873495,
+    "success": 1.0,
+    "total_dp_pa": 315327.6688011242
+  }
+}

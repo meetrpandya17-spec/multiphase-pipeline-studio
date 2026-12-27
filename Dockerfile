@@ -7,8 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
     PORT=7860 \
     MALLOC_ARENA_MAX=2 \
-    NEQSIM_JVM_MAX_HEAP=256m \
-    NEQSIM_JVM_ARGS="-XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+    NEQSIM_JVM_MAX_HEAP=192m \
+    NEQSIM_JVM_ARGS="-XX:+UseSerialGC"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         openjdk-17-jre-headless \

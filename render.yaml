@@ -16,4 +16,4 @@ services:
       - key: NEQSIM_JVM_MAX_HEAP
         value: "192m"
       - key: NEQSIM_JVM_ARGS
-        value: "-XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -Xss512k"
+        value: "-XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -Xss512k"

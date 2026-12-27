@@ -18,6 +18,10 @@ from core.erosion import compute_erosion_screening
 from core.results import ProjectConfig, SimulationResult
 from core.terrain import simplify_terrain_profile, terrain_to_pipe_sections
 from core.units import UnitPreferences, pressure_from_si, temperature_from_si
+from core.hosted import one_at_a_time
+
+compute_scale_profile = one_at_a_time(compute_scale_profile)
+compute_erosion_screening = one_at_a_time(compute_erosion_screening)
 
 
 def render_black_oil_view(

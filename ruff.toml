@@ -1,0 +1,7 @@
+# Hard gate: only rules that indicate real defects. Style rules are NOT enforced.
+target-version = "py312"
+line-length = 140
+extend-exclude = ["spikes", ".venv"]
+
+[lint]
+select = ["F821", "F811", "F841", "F601", "E9", "B006", "B023", "B008"]
