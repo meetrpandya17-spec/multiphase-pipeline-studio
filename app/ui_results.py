@@ -27,6 +27,7 @@ from app.widgets import (
     stream_composition_table,
     stream_table,
 )
+from core.blowdown import simulate_approximate_blowdown
 from core.bb_reference import BbReferenceResult, run_all_models_comparison, run_bb_reference
 from core.cases import run_operating_cases
 from core.crosscheck import (
@@ -55,6 +56,7 @@ from core.units import (
     UnitPreferences,
     length_from_si,
     pressure_from_si,
+    pressure_to_si,
     temp_delta_from_si,
     temperature_from_si,
 )
@@ -276,6 +278,57 @@ def _render_mechanical_results(
 
     _, mat_ed = get_materials_meta()
     st.caption(f"{mat_ed} Standard reference: {mech.standard_ref_note}. (+) Mechanical wall design, stress checks & volume integration run outside NeqSim.")
+
+    with st.expander("Approximate Line Pack & Gas Blowdown Screening (+)", expanded=False):
+        st.caption(
+            "Approximate 0D lumped-volume gas depressurization through an orifice (computed outside NeqSim). "
+            "Not equivalent to OLGA or transient multiphase blowdown simulators."
+        )
+        bc1, bc2, bc3 = st.columns(3)
+        orifice_mm = bc1.number_input("Orifice Diameter (mm)", min_value=1.0, max_value=300.0, value=50.0, step=5.0, key="bd_orifice_mm")
+        tgt_p_disp = bc2.number_input(
+            f"Target Pressure ({p_u})",
+            min_value=1.1,
+            value=float(round(pressure_from_si(7.0e5, p_u), 2)),
+            step=1.0,
+            key="bd_tgt_p",
+        )
+        max_t_s = bc3.number_input("Max Time (s)", min_value=60.0, max_value=14400.0, value=3600.0, step=300.0, key="bd_max_t")
+        if st.button("Run Approximate Blowdown", key="btn_bd_run"):
+            tgt_pa = pressure_to_si(float(tgt_p_disp), p_u)
+            st.session_state["last_bd_res"] = simulate_approximate_blowdown(
+                project,
+                result,
+                orifice_diameter_m=float(orifice_mm) / 1000.0,
+                target_pressure_pa=tgt_pa,
+                max_time_s=float(max_t_s),
+            )
+        bd_res = st.session_state.get("last_bd_res")
+        if bd_res is not None:
+            if not bd_res.success:
+                st.error(bd_res.error_message)
+            else:
+                t_hit = f"{bd_res.time_to_target_s:.0f} s" if bd_res.time_to_target_s is not None else "Not reached"
+                st.info(
+                    f"Initial inventory: **{bd_res.initial_inventory_kg:,.1f} kg** ({bd_res.initial_volume_m3:,.1f} m³) | "
+                    f"Vented: **{bd_res.blown_down_mass_kg:,.1f} kg** | Time to target: **{t_hit}** | "
+                    f"Mass balance err: `{bd_res.mass_balance_error_kg:.2e} kg`."
+                )
+                import plotly.graph_objects as go
+                from app.chart_theme import apply_workbench_layout
+
+                fig_bd = go.Figure()
+                fig_bd.add_trace(
+                    go.Scatter(
+                        x=[pt.time_s for pt in bd_res.points],
+                        y=[pressure_from_si(pt.pressure_pa, p_u) for pt in bd_res.points],
+                        mode="lines",
+                        name=f"Pressure ({p_u})",
+                    )
+                )
+                apply_workbench_layout(fig_bd, height=280, x_title="Time, s", y_title=f"Pressure, {p_u}")
+                st.plotly_chart(fig_bd, use_container_width=True, key="chart_bd_curve")
+                st.caption(bd_res.disclaimer)
 
 
 def _render_design_check_summary(

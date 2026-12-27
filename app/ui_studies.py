@@ -30,6 +30,7 @@ from core.sizing import SizingConstraintSpec, run_coupled_sizing_study, run_diam
 from core.uncertainty import UncertaintySpec, run_monte_carlo_uncertainty
 from core.hosted import IS_HOSTED, one_at_a_time
 from core.inverse import solve_inlet_pressure_for_target_outlet, solve_max_rate_for_target_outlet
+from core.network import NetworkBranchSpec, solve_parallel_split_merge_network
 from core.units import (
     FLOW_UNITS,
     UnitPreferences,
@@ -49,6 +50,7 @@ run_tornado_sensitivity = one_at_a_time(run_tornado_sensitivity)
 run_monte_carlo_uncertainty = one_at_a_time(run_monte_carlo_uncertainty)
 solve_inlet_pressure_for_target_outlet = one_at_a_time(solve_inlet_pressure_for_target_outlet)
 solve_max_rate_for_target_outlet = one_at_a_time(solve_max_rate_for_target_outlet)
+solve_parallel_split_merge_network = one_at_a_time(solve_parallel_split_merge_network)
 
 
 def render_studies_tab(
@@ -447,6 +449,64 @@ def _render_deliverability(
                 project.conditions.flow_value = float(inv_res.solved_flow_value)
                 st.session_state["result_dirty"] = True
                 st.rerun()
+
+    with st.expander("Parallel Branch Split-Merge Check (+)", expanded=False):
+        st.caption("Splits total feed between two parallel loops (using the current pipeline layout), solves each branch, and verifies exact mass balance at both split and merge nodes.")
+        nc1, nc2 = st.columns(2)
+        split_a_pct = nc1.number_input("Branch A Flow Share (%)", min_value=5.0, max_value=95.0, value=50.0, step=5.0, key=f"net_split_{rev}")
+        b_scale = nc2.number_input("Branch B Diameter Factor", min_value=0.5, max_value=2.0, value=1.0, step=0.05, key=f"net_dscale_{rev}")
+        if st.button("Solve Parallel Split-Merge Network", key=f"btn_net_run_{rev}"):
+            b_a = project.model_copy(deep=True)
+            b_b = project.model_copy(deep=True)
+            for s in b_b.sections:
+                if s.section_type not in ("Elbow 90 deg", "Generic fitting (K only)"):
+                    s.diameter_m = float(s.diameter_m) * float(b_scale)
+            fa = float(split_a_pct) / 100.0
+            with st.spinner("Solving parallel branches and checking node mass balances..."):
+                st.session_state["last_net_res"] = solve_parallel_split_merge_network(
+                    project,
+                    branches=[NetworkBranchSpec(name="Branch A", project=b_a), NetworkBranchSpec(name="Branch B", project=b_b)],
+                    split_fractions=[fa, 1.0 - fa],
+                )
+        net_res = st.session_state.get("last_net_res")
+        if net_res is not None:
+            if not net_res.success:
+                st.error(net_res.error_message)
+            else:
+                p_u_n = units.pressure
+                st.dataframe(
+                    pd.DataFrame(
+                        [
+                            {
+                                "Branch": bname,
+                                f"Flow (kg/s)": round(bres.mass_flow_kg_s, 4),
+                                f"dP ({p_u_n})": round(pressure_from_si(bres.total_dp_pa, p_u_n), 3),
+                                f"Outlet P ({p_u_n})": round(pressure_from_si(bres.outlet_pressure_pa, p_u_n), 3),
+                                "Max HL": round(bres.max_holdup, 4),
+                            }
+                            for bname, bres in net_res.branches.items()
+                        ]
+                    ),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+                st.dataframe(
+                    pd.DataFrame(
+                        [
+                            {
+                                "Node": nb.node_id,
+                                "Type": nb.node_type,
+                                "In (kg/s)": round(nb.inlet_mass_kg_s, 4),
+                                "Out (kg/s)": round(nb.outlet_mass_kg_s, 4),
+                                "Err (kg/s)": f"{nb.mass_balance_error_kg_s:.2e}",
+                                f"P ({p_u_n})": round(pressure_from_si(nb.pressure_pa, p_u_n), 3),
+                            }
+                            for nb in net_res.node_balances
+                        ]
+                    ),
+                    use_container_width=True,
+                    hide_index=True,
+                )
 
 
 def _render_tornado(
