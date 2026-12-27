@@ -13,7 +13,7 @@ import streamlit as st
 from app.chart_theme import apply_workbench_layout, get_chart_config
 from app.widgets import append_run_log, prop_row, section_header
 from core.black_oil import evaluate_black_oil_pvt
-from core.deposits import compute_asphaltene_screening, compute_scale_profile
+from core.deposits import compute_asphaltene_screening, compute_scale_profile, compute_wax_pour_point_margins
 from core.erosion import compute_erosion_screening
 from core.results import ProjectConfig, SimulationResult
 from core.terrain import simplify_terrain_profile, terrain_to_pipe_sections
@@ -282,8 +282,8 @@ def render_deposits_view(
     pal: dict[str, str],
     rev: int,
 ) -> None:
-    """Render Mineral Scale (NeqSim), Asphaltene (de Boer + SARA CII), and Wax disclosure."""
-    del project, units
+    """Render Mineral Scale (NeqSim), Asphaltene (de Boer + SARA CII), and lab WAT / pour-point margins."""
+    del units
     section_header("Mineral Scale Tendency (NeqSim)", right_text="SI = log10(IAP/Ksp)")
     c1, c2 = st.columns(2, gap="medium")
     with c1:
@@ -364,4 +364,49 @@ def render_deposits_view(
             f'</div>',
             unsafe_allow_html=True,
         )
-        st.caption(f"SARA Stability: **{asp.sara_assessment}**. Wax Appearance Temperature (WAT) requires specialized wax-fraction lab characterization and is intentionally omitted rather than guessed.")
+        st.caption(f"SARA Stability: **{asp.sara_assessment}**.")
+
+    section_header("Lab Wax Appearance Temperature (WAT) & Pour Point Screen", right_text="User-Entered Lab Data (+)")
+    st.caption("WAT and pour point are never guessed from compositional proxies; enter measured lab values to check temperature margins along the solved profile.")
+    w1, w2 = st.columns(2, gap="medium")
+    with w1:
+        use_wat = st.checkbox("Check lab WAT margin", value=project.lab_wat_k is not None, key=f"wax_use_wat_{rev}")
+        if use_wat:
+            wat_c = prop_row(
+                "Lab WAT",
+                lambda: st.number_input("Lab WAT C", min_value=-100.0, max_value=150.0, value=float((project.lab_wat_k - 273.15) if project.lab_wat_k is not None else 25.0), step=1.0, key=f"wax_wat_c_{rev}", label_visibility="collapsed"),
+                unit="degC", pal=pal,
+            )
+            project.lab_wat_k = float(wat_c) + 273.15
+        else:
+            project.lab_wat_k = None
+    with w2:
+        use_pp = st.checkbox("Check lab pour point margin", value=project.lab_pour_point_k is not None, key=f"wax_use_pp_{rev}")
+        if use_pp:
+            pp_c = prop_row(
+                "Lab Pour Point",
+                lambda: st.number_input("Lab PP C", min_value=-100.0, max_value=150.0, value=float((project.lab_pour_point_k - 273.15) if project.lab_pour_point_k is not None else 5.0), step=1.0, key=f"wax_pp_c_{rev}", label_visibility="collapsed"),
+                unit="degC", pal=pal,
+            )
+            project.lab_pour_point_k = float(pp_c) + 273.15
+        else:
+            project.lab_pour_point_k = None
+
+    wax_res = compute_wax_pour_point_margins(result, lab_wat_k=project.lab_wat_k, lab_pour_point_k=project.lab_pour_point_k)
+    if wax_res.available:
+        for w in wax_res.warnings:
+            st.warning(w)
+        if not wax_res.wax_risk and not wax_res.gel_risk:
+            st.success(f"Fluid stays above entered lab threshold(s) (coldest node: {wax_res.coldest_node_t_k - 273.15:.2f} degC at {wax_res.coldest_distance_m:.0f} m).")
+        w_wat_txt = f"{wax_res.min_wat_margin_k:+.2f} K" if wax_res.min_wat_margin_k is not None else "n/a"
+        w_pp_txt = f"{wax_res.min_pour_point_margin_k:+.2f} K" if wax_res.min_pour_point_margin_k is not None else "n/a"
+        st.markdown(
+            f'<div class="wb-key-strip">'
+            f'<div class="wb-key-item"><strong>Coldest Node T:</strong><span>{wax_res.coldest_node_t_k - 273.15:.2f} degC @ {wax_res.coldest_distance_m:.0f} m</span></div>'
+            f'<div class="wb-key-item"><strong>Min WAT Margin +:</strong><span>{w_wat_txt}</span></div>'
+            f'<div class="wb-key-item"><strong>Min Pour-Point Margin +:</strong><span>{w_pp_txt}</span></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    elif project.lab_wat_k is not None or project.lab_pour_point_k is not None:
+        st.info(wax_res.warnings[0])

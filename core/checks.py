@@ -377,6 +377,31 @@ def append_post_run_warnings(result: SimulationResult) -> list[ValidationIssue]:
                 )
             )
 
+    if result.max_mach_number is not None:
+        if result.max_mach_number >= 0.8:
+            post.append(
+                ValidationIssue(
+                    level="warning",
+                    category="Compressibility",
+                    message=(
+                        f"Near-sonic / choking risk: peak Mach number Ma = {result.max_mach_number:.2f} (>= 0.80, "
+                        "using NeqSim mixture sound speed; actual two-phase acoustic speed may be lower). "
+                        "Steady-state pipeline correlations are unreliable near choking."
+                    ),
+                )
+            )
+        elif result.max_mach_number >= 0.3:
+            post.append(
+                ValidationIssue(
+                    level="warning",
+                    category="Compressibility",
+                    message=(
+                        f"High compressibility regime: peak Mach number Ma = {result.max_mach_number:.2f} (>= 0.30, "
+                        "using NeqSim mixture sound speed). Gas expansion and acceleration losses are significant."
+                    ),
+                )
+            )
+
     return post
 
 

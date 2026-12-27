@@ -58,6 +58,8 @@ class CorrosionResult(BaseModel):
     min_ph: float | None = None
     max_cr_uninhibited_mm_yr: float = 0.0
     max_cr_inhibited_mm_yr: float = 0.0
+    inhibitor_availability_pct: float = 100.0
+    max_cr_effective_mm_yr: float = 0.0
     cumulative_loss_mm: float = 0.0
     design_corrosion_allowance_mm: float = 3.0
     exceeds_corrosion_allowance: bool = False
@@ -66,6 +68,25 @@ class CorrosionResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
     computed_outside_neqsim: bool = True
+
+
+def compute_effective_corrosion_rate_mm_yr(
+    cr_uninhibited_mm_yr: float,
+    inhibitor_eff_frac: float,
+    inhibitor_avail_frac: float = 1.0,
+) -> float:
+    """Return time-weighted annualized corrosion rate accounting for inhibitor availability.
+
+    Formula (computed outside NeqSim):
+        CR_eff = f_avail * CR_uninh * (1 - f_eff) + (1 - f_avail) * CR_uninh
+               = CR_uninh * (1 - f_avail * f_eff)
+    Units: CR in mm/yr, fractions in [0, 1].
+    """
+    if cr_uninhibited_mm_yr <= 0.0:
+        return 0.0
+    f_eff = max(0.0, min(0.99, float(inhibitor_eff_frac)))
+    f_avail = max(0.0, min(1.0, float(inhibitor_avail_frac)))
+    return float(cr_uninhibited_mm_yr) * (1.0 - f_avail * f_eff)
 
 
 def de_waard_dugstad_1995_mm_yr(
@@ -207,6 +228,7 @@ def compute_corrosion_profile(
     picked = list(sample_nodes)
 
     inh_eff = max(0.0, min(0.99, float(project.corrosion_inhibitor_eff_pct) / 100.0))
+    inh_avail = max(0.0, min(1.0, float(project.corrosion_inhibitor_availability_pct) / 100.0))
     out_pts: list[CorrosionNodePoint] = []
     ph_vals: list[float] = []
     pure_ph_cache: dict[tuple[float, float], float | None] = {}
@@ -328,8 +350,9 @@ def compute_corrosion_profile(
     max_p_h2s = max((p.h2s_partial_pressure_pa for p in out_pts), default=0.0)
     max_cr_uninh = max((p.cr_uninhibited_mm_yr for p in out_pts), default=0.0)
     max_cr_inh = max((p.cr_inhibited_mm_yr for p in out_pts), default=0.0)
+    max_cr_eff = compute_effective_corrosion_rate_mm_yr(max_cr_uninh, inh_eff, inh_avail)
     life_yr = float(project.design_basis.design_life_years)
-    cum_loss_mm = max_cr_inh * life_yr
+    cum_loss_mm = max_cr_eff * life_yr
     ca_mm = float(project.design_basis.corrosion_allowance_m) * 1000.0
     exceeds_ca = cum_loss_mm > ca_mm
     sour_req = bool(wetted_count > 0 and max_p_h2s >= 300.0)
@@ -370,6 +393,8 @@ def compute_corrosion_profile(
         min_ph=min(ph_vals) if ph_vals else None,
         max_cr_uninhibited_mm_yr=max_cr_uninh,
         max_cr_inhibited_mm_yr=max_cr_inh,
+        inhibitor_availability_pct=inh_avail * 100.0,
+        max_cr_effective_mm_yr=max_cr_eff,
         cumulative_loss_mm=cum_loss_mm,
         design_corrosion_allowance_mm=ca_mm,
         exceeds_corrosion_allowance=exceeds_ca,

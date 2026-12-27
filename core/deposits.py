@@ -247,3 +247,75 @@ def compute_asphaltene_screening(
         warnings=warnings,
         notes=notes,
     )
+
+
+class WaxMarginResult(BaseModel):
+    """Comparison of solved node temperatures against user-entered lab WAT / pour point."""
+
+    available: bool = True
+    coldest_node_t_k: float = 0.0
+    coldest_distance_m: float = 0.0
+    lab_wat_k: float | None = None
+    lab_pour_point_k: float | None = None
+    min_wat_margin_k: float | None = None
+    min_pour_point_margin_k: float | None = None
+    wax_risk: bool = False
+    gel_risk: bool = False
+    warnings: list[str] = Field(default_factory=list)
+    computed_outside_neqsim: bool = True
+
+
+def compute_wax_pour_point_margins(
+    sim_result: SimulationResult | None,
+    lab_wat_k: float | None = None,
+    lab_pour_point_k: float | None = None,
+) -> WaxMarginResult:
+    """Screen solved fluid temperatures against lab-measured WAT and pour point (no guessing).
+
+    Formula (computed outside NeqSim):
+        margin_WAT = T_fluid_min - T_WAT_lab   [K]
+        margin_PP  = T_fluid_min - T_PP_lab    [K]
+    Negative margin indicates fluid cools below the lab-measured threshold.
+    """
+    if sim_result is None or not sim_result.success or not sim_result.nodes:
+        return WaxMarginResult(available=False, warnings=["Run a pipeline simulation first to evaluate temperature margins."])
+    if lab_wat_k is None and lab_pour_point_k is None:
+        return WaxMarginResult(available=False, warnings=["Enter a lab-measured WAT and/or pour point to evaluate margins."])
+
+    coldest = min(sim_result.nodes, key=lambda n: n.temperature_k)
+    t_min_k = float(coldest.temperature_k)
+    warnings: list[str] = []
+    wat_margin: float | None = None
+    pp_margin: float | None = None
+    wax_risk = False
+    gel_risk = False
+
+    if lab_wat_k is not None:
+        wat_margin = t_min_k - float(lab_wat_k)
+        if wat_margin < 0.0:
+            wax_risk = True
+            warnings.append(
+                f"Coldest fluid T ({t_min_k - 273.15:.2f} °C at {coldest.distance_m:.0f} m) is "
+                f"{abs(wat_margin):.2f} K below lab WAT ({lab_wat_k - 273.15:.2f} °C) — wax deposition risk."
+            )
+    if lab_pour_point_k is not None:
+        pp_margin = t_min_k - float(lab_pour_point_k)
+        if pp_margin < 0.0:
+            gel_risk = True
+            warnings.append(
+                f"Coldest fluid T ({t_min_k - 273.15:.2f} °C at {coldest.distance_m:.0f} m) is "
+                f"{abs(pp_margin):.2f} K below lab pour point ({lab_pour_point_k - 273.15:.2f} °C) — gelling/restart risk."
+            )
+
+    return WaxMarginResult(
+        available=True,
+        coldest_node_t_k=t_min_k,
+        coldest_distance_m=float(coldest.distance_m),
+        lab_wat_k=lab_wat_k,
+        lab_pour_point_k=lab_pour_point_k,
+        min_wat_margin_k=wat_margin,
+        min_pour_point_margin_k=pp_margin,
+        wax_risk=wax_risk,
+        gel_risk=gel_risk,
+        warnings=warnings,
+    )

@@ -12,7 +12,7 @@ import streamlit as st
 from app.widgets import NODE_MARKER_TEXT, append_run_log
 from core.checks import has_blocking_errors
 from core.fluids import EOS_CATALOG
-from core.hosted import is_hosted_env, one_at_a_time
+from core.hosted import ServerBusyError, hosted_heavy_guard, is_hosted_env, one_at_a_time
 from core.pipeline import run_pipeline_simulation as _run_pipeline_simulation
 
 run_pipeline_simulation = one_at_a_time(_run_pipeline_simulation)
@@ -286,8 +286,14 @@ def execute_simulation(project: ProjectConfig, units: UnitPreferences) -> None:
     """Execute pipeline simulation cleanly and record timestamped run logs."""
     p_u = units.pressure
     t_u = units.temperature
-    with st.spinner("Solving multiphase pipeline in NeqSim..."):
-        res = run_pipeline_simulation(project)
+    try:
+        with hosted_heavy_guard(timeout_s=0.5):
+            with st.spinner("Solving multiphase pipeline in NeqSim..."):
+                res = run_pipeline_simulation(project)
+    except ServerBusyError as exc:
+        st.warning(str(exc))
+        append_run_log("Warning", "W-BUSY", str(exc))
+        return
     st.session_state["sim_result"] = res
     st.session_state["result_dirty"] = False
     st.session_state["last_run_ts"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: multiphase-pipeline-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /_stcore/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: STREAMLIT_SERVER_HEADLESS
+        value: "true"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: NEQSIM_JVM_MAX_HEAP
+        value: "192m"
+      - key: NEQSIM_JVM_ARGS
+        value: "-XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -Xss512k"

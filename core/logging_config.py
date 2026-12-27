@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -11,12 +12,11 @@ LOG_FILE = LOG_DIR / "app.log"
 
 
 def get_logger(name: str = "pipeline_studio") -> logging.Logger:
-    """Return a configured logger writing to logs/app.log and stderr."""
+    """Return a configured logger writing to logs/app.log (local) and stderr."""
     logger = logging.getLogger(name)
     if logger.handlers:
         return logger
 
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
     logger.setLevel(logging.INFO)
 
     fmt = logging.Formatter(
@@ -24,12 +24,19 @@ def get_logger(name: str = "pipeline_studio") -> logging.Logger:
         datefmt="%Y-%m-%d %H:%M:%S",
     )
 
-    file_handler = RotatingFileHandler(
-        LOG_FILE, maxBytes=2_000_000, backupCount=3, encoding="utf-8"
+    is_hosted = bool(
+        os.environ.get("RENDER")
+        or os.environ.get("SPACE_ID")
+        or os.environ.get("STREAMLIT_SHARING_MODE")
     )
-    file_handler.setFormatter(fmt)
-    file_handler.setLevel(logging.INFO)
-    logger.addHandler(file_handler)
+    if not is_hosted:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        file_handler = RotatingFileHandler(
+            LOG_FILE, maxBytes=2_000_000, backupCount=3, encoding="utf-8"
+        )
+        file_handler.setFormatter(fmt)
+        file_handler.setLevel(logging.INFO)
+        logger.addHandler(file_handler)
 
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(fmt)

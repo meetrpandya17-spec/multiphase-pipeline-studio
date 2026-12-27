@@ -252,12 +252,21 @@ def _render_corrosion_view(
     t_disp = f"deg{t_u}" if t_u in ("C", "F") else t_u
     section_header("CO2 Corrosion & ISO 15156 Sour Service", right_text="NeqSim CO2 fugacity & pH +")
 
-    inh_eff = prop_row(
-        "Corrosion Inhibitor Availability / Efficiency",
-        lambda: st.number_input("Inhibitor Eff %", min_value=0.0, max_value=99.0, value=float(project.corrosion_inhibitor_eff_pct), step=5.0, key=f"fa_corr_eff_{rev}", label_visibility="collapsed"),
-        unit="%", pal=pal,
-    )
+    c_e1, c_e2 = st.columns(2, gap="medium")
+    with c_e1:
+        inh_eff = prop_row(
+            "Inhibitor Efficiency (when active)",
+            lambda: st.number_input("Inhibitor Eff %", min_value=0.0, max_value=99.0, value=float(project.corrosion_inhibitor_eff_pct), step=5.0, key=f"fa_corr_eff_{rev}", label_visibility="collapsed"),
+            unit="%", pal=pal,
+        )
+    with c_e2:
+        inh_avail = prop_row(
+            "Inhibitor Availability (uptime)",
+            lambda: st.number_input("Inhibitor Avail %", min_value=0.0, max_value=100.0, value=float(project.corrosion_inhibitor_availability_pct), step=1.0, key=f"fa_corr_avail_{rev}", label_visibility="collapsed"),
+            unit="%", pal=pal,
+        )
     project.corrosion_inhibitor_eff_pct = float(inh_eff)
+    project.corrosion_inhibitor_availability_pct = float(inh_avail)
 
     cb1, cb2 = st.columns([1.2, 1.3])
     if cb1.button("Evaluate Corrosion & Sour-Service Screen", type="primary", use_container_width=True, key=f"btn_fa_corr_{rev}"):
@@ -297,6 +306,7 @@ def _render_corrosion_view(
         f'<div class="wb-key-item"><strong>Min Aqueous pH:</strong><span>{f"{corr.min_ph:.2f}" if corr.min_ph is not None else "N/A"}</span></div>'
         f'<div class="wb-key-item"><strong>Max Uninhibited CR +:</strong><span>{corr.max_cr_uninhibited_mm_yr:.2f} mm/yr</span></div>'
         f'<div class="wb-key-item"><strong>Max Inhibited CR +:</strong><span>{corr.max_cr_inhibited_mm_yr:.2f} mm/yr</span></div>'
+        f'<div class="wb-key-item"><strong>Effective CR ({corr.inhibitor_availability_pct:.0f}% avail) +:</strong><span>{corr.max_cr_effective_mm_yr:.2f} mm/yr</span></div>'
         f'<div class="wb-key-item"><strong>{project.design_basis.design_life_years:.0f}-yr Loss vs CA +:</strong><span>{corr.cumulative_loss_mm:.1f} / {corr.design_corrosion_allowance_mm:.1f} mm</span></div>'
         f'<div class="wb-key-item"><strong>ISO 15156 Sour +:</strong><span>{"Required" if corr.sour_service_required else "Sweet (<0.3 kPa)"}</span></div>'
         f'</div>',

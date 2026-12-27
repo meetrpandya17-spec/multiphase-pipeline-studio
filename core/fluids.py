@@ -12,6 +12,7 @@ from typing import Any
 
 import jpype
 
+from core.hosted import IS_HOSTED
 from core.logging_config import get_logger
 from core.results import (
     ComponentSpec,
@@ -80,8 +81,8 @@ EOS_CATALOG: dict[str, EosMetadata] = {
         key="UMR-PRU",
         label="UMR-PRU-MC",
         class_name="SystemUMRPRUMCEos",
-        mixing_rule=10,
-        hint="Universal Mixing Rule PRU with UNIFAC group contributions for asymmetric mixtures.",
+        mixing_rule="HV",
+        hint="Universal Mixing Rule PRU with UNIFAC/HV mixing for asymmetric and polar mixtures.",
     ),
     "SRK-Peneloux": EosMetadata(
         key="SRK-Peneloux",
@@ -412,7 +413,8 @@ def build_neqsim_fluid(
 
     fluid.setMultiPhaseCheck(True)
     if tmpl_key is not None:
-        if len(_FLUID_TEMPLATE_CACHE) >= 32:
+        max_templates = 8 if IS_HOSTED else 32
+        if len(_FLUID_TEMPLATE_CACHE) >= max_templates:
             _FLUID_TEMPLATE_CACHE.clear()
         _FLUID_TEMPLATE_CACHE[tmpl_key] = fluid.clone()
     return fluid
@@ -570,7 +572,7 @@ def get_characterized_pseudocomponents(
     return rows
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=64 if IS_HOSTED else 256)
 def _run_tp_flash_cached_impl(
     fluid_json: str,
     temperature_k: float,
@@ -633,7 +635,7 @@ def run_tp_flash(
         )
 
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=16 if IS_HOSTED else 64)
 def _compute_phase_envelope_cached_impl(
     fluid_json: str,
     temperature_k: float,

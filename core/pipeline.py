@@ -382,6 +382,8 @@ def run_pipeline_simulation(project: ProjectConfig) -> SimulationResult:
             if sr.erosional_ratio is not None
         ]
         max_erosional_ratio = max(ratios) if ratios else None
+        mach_vals = [n.mach_number for n in all_nodes if n.mach_number is not None]
+        max_mach_number = max(mach_vals) if mach_vals else None
 
         single_phase_msg = None
         if all_nodes and all(n.n_phases == 1 for n in all_nodes):
@@ -408,6 +410,7 @@ def run_pipeline_simulation(project: ProjectConfig) -> SimulationResult:
             max_holdup_distance_m=max_holdup_dist,
             dominant_flow_regime=dominant_regime,
             max_erosional_ratio=max_erosional_ratio,
+            max_mach_number=max_mach_number,
             single_phase_message=single_phase_msg,
             sections=section_results,
             nodes=all_nodes,
@@ -1057,6 +1060,14 @@ def _run_pipe_section(
             reg_j = "SINGLE_PHASE"
             hl_j = _infer_holdup_from_flash(snap)
 
+        v_mix_j = raw_vmix[j] if j < len(raw_vmix) else 0.0
+        a_sound_j: float | None = snap.get("sound_speed_m_s")
+        mach_j = (
+            (abs(v_mix_j) / a_sound_j)
+            if (a_sound_j is not None and a_sound_j > 0.0 and math.isfinite(a_sound_j))
+            else None
+        )
+
         nodes.append(
             NodeProfilePoint(
                 distance_m=cum_distance_m + raw_len[j],
@@ -1069,7 +1080,7 @@ def _run_pipe_section(
                 liquid_holdup=max(0.0, min(1.0, hl_j)),
                 holdup_computed_outside_neqsim=hl_outside,
                 flow_regime=reg_j,
-                v_mix_m_s=raw_vmix[j] if j < len(raw_vmix) else 0.0,
+                v_mix_m_s=v_mix_j,
                 v_sg_m_s=raw_vsg[j] if j < len(raw_vsg) else 0.0,
                 v_sl_m_s=raw_vsl[j] if j < len(raw_vsl) else 0.0,
                 velocities_computed_outside_neqsim=vel_outside,
@@ -1086,6 +1097,8 @@ def _run_pipe_section(
                 mu_oil_pa_s=snap["mu_oil"],
                 mu_aq_pa_s=snap["mu_aq"],
                 phase_comp_x=snap["comp_x"],
+                sound_speed_m_s=a_sound_j,
+                mach_number=mach_j,
                 flash_warning=snap["warning"],
             )
         )
@@ -1232,6 +1245,13 @@ def _flash_node_fluid(
 
         rho_mix = _safe_float(fc.getDensity("kg/m3"), 0.0)
         mu_mix = _safe_float(fc.getViscosity("kg/msec"), 0.0)
+        sound_speed_m_s: float | None = None
+        try:
+            a_raw = _safe_float(fc.getSoundSpeed("m/s"), 0.0)
+            if math.isfinite(a_raw) and a_raw > 0.0:
+                sound_speed_m_s = a_raw
+        except (jpype.JException, AttributeError, TypeError, ValueError, OverflowError):
+            logger.debug("Sound speed unavailable at T=%.2f K, P=%.1f Pa", temp_k, pres_pa, exc_info=True)
         no_slip_liq_vol_frac = (
             liq_vol_per_mol / total_vol_per_mol if total_vol_per_mol > 0 else 0.0
         )
@@ -1275,6 +1295,7 @@ def _flash_node_fluid(
             "gas_mass_frac": max(0.0, min(1.0, gas_mass_frac)),
             "no_slip_liq_vol_frac": max(0.0, min(1.0, no_slip_liq_vol_frac)),
             "comp_x": comp_x,
+            "sound_speed_m_s": sound_speed_m_s,
             "v_sg_est": _v_sg,
             "v_sl_est": _v_sl,
             "warning": None,

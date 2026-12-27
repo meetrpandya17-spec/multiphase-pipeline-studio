@@ -289,6 +289,9 @@ class ProjectConfig(BaseModel):
     lean_inhibitor_wt_pct: float = Field(default=85.0, gt=0.0, le=100.0)
     khi_dosage_ppm: float = Field(default=5000.0, ge=0.0)
     corrosion_inhibitor_eff_pct: float = Field(default=0.0, ge=0.0, le=99.0)
+    corrosion_inhibitor_availability_pct: float = Field(default=100.0, ge=0.0, le=100.0)
+    lab_wat_k: float | None = Field(default=None, gt=150.0, le=450.0)
+    lab_pour_point_k: float | None = Field(default=None, gt=150.0, le=450.0)
     shutin_settle_pressure_pa: float | None = Field(default=None, gt=0.0)
     migration_warnings: list[str] = Field(default_factory=list, exclude=True)
 
@@ -458,6 +461,8 @@ class NodeProfilePoint(BaseModel):
     mu_oil_pa_s: float | None = None
     mu_aq_pa_s: float | None = None
     phase_comp_x: dict[str, dict[str, float]] = Field(default_factory=dict)
+    sound_speed_m_s: float | None = None
+    mach_number: float | None = None
     flash_warning: str | None = None
 
 
@@ -521,6 +526,7 @@ class SimulationResult(BaseModel):
     max_holdup_distance_m: float = 0.0
     dominant_flow_regime: str = "N/A"
     max_erosional_ratio: float | None = None
+    max_mach_number: float | None = None
     single_phase_message: str | None = None
     sections: list[SectionResult] = Field(default_factory=list)
     nodes: list[NodeProfilePoint] = Field(default_factory=list)
