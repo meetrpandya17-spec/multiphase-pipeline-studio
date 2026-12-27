@@ -437,3 +437,157 @@ def solve_single_point_calibration(
         implied_u_multiplier=implied_u,
         note=f"To match measured dP={measured_dp_pa/1e5:.3f} bar -> set {f_str}{u_str}.",
     )
+
+
+class CalibrationPointInput(BaseModel):
+    """One measured operating point for multi-point friction calibration."""
+
+    label: str = "Pt"
+    flow_value: float = Field(gt=0.0)
+    inlet_pressure_pa: float = Field(gt=0.0)
+    inlet_temperature_k: float = Field(gt=0.0)
+    measured_dp_pa: float = Field(gt=0.0)
+
+
+class CalibrationPointError(BaseModel):
+    """Per-point fit residual reported after solving one shared friction multiplier."""
+
+    label: str
+    flow_value: float
+    measured_dp_pa: float
+    baseline_dp_pa: float
+    fitted_dp_pa: float
+    error_pa: float
+    error_pct: float
+    success: bool = True
+    note: str = ""
+
+
+class MultiPointCalibrationResult(BaseModel):
+    """Result from fitting one shared friction multiplier across multiple measured points."""
+
+    success: bool
+    fitted_friction_multiplier: float | None = None
+    rmse_pa: float | None = None
+    mape_pct: float | None = None
+    points: list[CalibrationPointError] = Field(default_factory=list)
+    note: str = ""
+    computed_outside_neqsim: bool = True
+
+
+def solve_multi_point_calibration(
+    project: ProjectConfig,
+    points: list[CalibrationPointInput],
+) -> MultiPointCalibrationResult:
+    """Fit one global `friction_multiplier` in [0.2, 5.0] across multiple measured operating points.
+
+    Formula (least-squares fit on friction residual, then verified via full NeqSim reruns):
+        k_f* = sum(dp_fric_1_i * (dp_meas_i - dp_nonfric_i)) / sum(dp_fric_1_i^2)
+    """
+    from core.pipeline import run_pipeline_simulation
+
+    if not points:
+        return MultiPointCalibrationResult(success=False, note="Supply at least one measured operating point.")
+
+    base_runs: list[tuple[CalibrationPointInput, float, float, float]] = []
+    failed_pts: list[CalibrationPointError] = []
+    for pt in points:
+        cand = project.model_copy(deep=True)
+        cand.conditions.friction_multiplier = 1.0
+        cand.conditions.flow_value = float(pt.flow_value)
+        cand.conditions.inlet_pressure_pa = float(pt.inlet_pressure_pa)
+        cand.conditions.inlet_temperature_k = float(pt.inlet_temperature_k)
+        res = run_pipeline_simulation(cand)
+        if not res.success or not res.sections:
+            failed_pts.append(
+                CalibrationPointError(
+                    label=pt.label,
+                    flow_value=pt.flow_value,
+                    measured_dp_pa=pt.measured_dp_pa,
+                    baseline_dp_pa=0.0,
+                    fitted_dp_pa=0.0,
+                    error_pa=0.0,
+                    error_pct=0.0,
+                    success=False,
+                    note=res.error_message or "Forward simulation failed",
+                )
+            )
+            continue
+        dp_fric = sum(s.dp_friction_pa for s in res.sections)
+        dp_nonfric = res.total_dp_pa - dp_fric
+        base_runs.append((pt, res.total_dp_pa, dp_fric, dp_nonfric))
+
+    if not base_runs:
+        return MultiPointCalibrationResult(
+            success=False,
+            points=failed_pts,
+            note="All baseline calibration points failed to simulate.",
+        )
+
+    denom = sum(df * df for _pt, _dp, df, _nf in base_runs)
+    if denom <= 1e-6:
+        return MultiPointCalibrationResult(
+            success=False,
+            points=failed_pts,
+            note="Friction contribution is near zero across supplied points; cannot fit friction multiplier.",
+        )
+    numer = sum(df * (pt.measured_dp_pa - nf) for pt, _dp, df, nf in base_runs)
+    k_fit_raw = numer / denom
+    k_fit = max(0.2, min(5.0, k_fit_raw))
+    clamped_note = " (clamped to [0.2, 5.0])" if abs(k_fit - k_fit_raw) > 1e-9 else ""
+
+    out_pts: list[CalibrationPointError] = list(failed_pts)
+    sq_errs: list[float] = []
+    pct_errs: list[float] = []
+    for pt, dp_base, _df, _nf in base_runs:
+        cand = project.model_copy(deep=True)
+        cand.conditions.friction_multiplier = float(k_fit)
+        cand.conditions.flow_value = float(pt.flow_value)
+        cand.conditions.inlet_pressure_pa = float(pt.inlet_pressure_pa)
+        cand.conditions.inlet_temperature_k = float(pt.inlet_temperature_k)
+        res_fit = run_pipeline_simulation(cand)
+        if not res_fit.success:
+            out_pts.append(
+                CalibrationPointError(
+                    label=pt.label,
+                    flow_value=pt.flow_value,
+                    measured_dp_pa=pt.measured_dp_pa,
+                    baseline_dp_pa=dp_base,
+                    fitted_dp_pa=0.0,
+                    error_pa=0.0,
+                    error_pct=0.0,
+                    success=False,
+                    note=res_fit.error_message or "Fitted run failed",
+                )
+            )
+            continue
+        err_pa = res_fit.total_dp_pa - pt.measured_dp_pa
+        err_pct = (100.0 * err_pa / pt.measured_dp_pa) if pt.measured_dp_pa > 0.0 else 0.0
+        sq_errs.append(err_pa * err_pa)
+        pct_errs.append(abs(err_pct))
+        out_pts.append(
+            CalibrationPointError(
+                label=pt.label,
+                flow_value=pt.flow_value,
+                measured_dp_pa=pt.measured_dp_pa,
+                baseline_dp_pa=dp_base,
+                fitted_dp_pa=res_fit.total_dp_pa,
+                error_pa=err_pa,
+                error_pct=err_pct,
+                success=True,
+            )
+        )
+
+    rmse_pa = math.sqrt(sum(sq_errs) / len(sq_errs)) if sq_errs else None
+    mape_pct = (sum(pct_errs) / len(pct_errs)) if pct_errs else None
+    return MultiPointCalibrationResult(
+        success=bool(sq_errs),
+        fitted_friction_multiplier=k_fit,
+        rmse_pa=rmse_pa,
+        mape_pct=mape_pct,
+        points=out_pts,
+        note=(
+            f"Fitted shared friction_multiplier = {k_fit:.3f}{clamped_note} across {len(sq_errs)} point(s)"
+            + (f" — RMSE = {rmse_pa/1e5:.3f} bar, MAPE = {mape_pct:.2f}%." if rmse_pa is not None and mape_pct is not None else ".")
+        ),
+    )

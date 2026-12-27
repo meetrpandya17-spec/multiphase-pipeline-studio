@@ -29,7 +29,15 @@ from app.widgets import (
 )
 from core.bb_reference import BbReferenceResult, run_all_models_comparison, run_bb_reference
 from core.cases import run_operating_cases
-from core.crosscheck import run_hydraulic_crosschecks, solve_single_point_calibration
+from core.crosscheck import (
+    CalibrationPointInput,
+    run_hydraulic_crosschecks,
+    solve_multi_point_calibration,
+    solve_single_point_calibration,
+)
+from core.hosted import one_at_a_time
+
+solve_multi_point_calibration = one_at_a_time(solve_multi_point_calibration)
 from core.design_check import evaluate_design_check_summary
 from core.export import (
     export_excel_bytes,
@@ -676,6 +684,59 @@ def render_results_tab(
                 project.conditions.friction_multiplier = float(cal_res.implied_friction_multiplier)
                 st.session_state["result_dirty"] = True
                 st.rerun()
+
+        with st.expander("Multi-Point Friction Calibration (+)", expanded=False):
+            st.caption("Fits one shared `friction_multiplier` across several measured operating points and reports error per point.")
+            f_u_cal = project.conditions.flow_unit
+            p_in_def = round(pressure_from_si(project.conditions.inlet_pressure_pa, p_u), 2)
+            t_in_def = round(temperature_from_si(project.conditions.inlet_temperature_k, t_u), 1)
+            dp_def = round(pressure_from_si(result.total_dp_pa, p_u), 3)
+            mp_df_def = pd.DataFrame(
+                [
+                    {"Label": "Pt 1", f"Flow ({f_u_cal})": round(project.conditions.flow_value * 0.8, 3), f"Inlet P ({p_u})": p_in_def, f"Inlet T ({t_disp_u})": t_in_def, f"Measured dP ({p_u})": round(dp_def * 0.65, 3)},
+                    {"Label": "Pt 2", f"Flow ({f_u_cal})": round(project.conditions.flow_value, 3), f"Inlet P ({p_u})": p_in_def, f"Inlet T ({t_disp_u})": t_in_def, f"Measured dP ({p_u})": dp_def},
+                ]
+            )
+            edited_mp = st.data_editor(mp_df_def, num_rows="dynamic", use_container_width=True, hide_index=True, key="mp_cal_editor")
+            if st.button("Fit Shared Friction Multiplier", key="btn_mp_cal_fit"):
+                pts_in: list[CalibrationPointInput] = []
+                for _, erow in edited_mp.iterrows():
+                    fv = float(erow[f"Flow ({f_u_cal})"])
+                    pi = pressure_to_si(float(erow[f"Inlet P ({p_u})"]), p_u)
+                    ti = temperature_to_si(float(erow[f"Inlet T ({t_disp_u})"]), t_u)
+                    dm = pressure_to_si(float(erow[f"Measured dP ({p_u})"]), p_u)
+                    if fv > 0.0 and pi > 0.0 and ti > 0.0 and dm > 0.0:
+                        pts_in.append(CalibrationPointInput(label=str(erow["Label"]), flow_value=fv, inlet_pressure_pa=pi, inlet_temperature_k=ti, measured_dp_pa=dm))
+                with st.spinner("Fitting shared friction multiplier..."):
+                    st.session_state["last_mp_cal"] = solve_multi_point_calibration(project, pts_in)
+            mp_res = st.session_state.get("last_mp_cal")
+            if mp_res is not None:
+                if not mp_res.success:
+                    st.error(mp_res.note)
+                else:
+                    st.success(mp_res.note)
+                    st.dataframe(
+                        pd.DataFrame(
+                            [
+                                {
+                                    "Label": pt.label,
+                                    f"Flow ({f_u_cal})": round(pt.flow_value, 3),
+                                    f"Measured dP ({p_u})": round(pressure_from_si(pt.measured_dp_pa, p_u), 3),
+                                    f"Fitted dP ({p_u})": round(pressure_from_si(pt.fitted_dp_pa, p_u), 3) if pt.success else None,
+                                    f"Error ({p_u})": round(pressure_from_si(pt.error_pa, p_u), 3) if pt.success else None,
+                                    "Error (%)": round(pt.error_pct, 2) if pt.success else None,
+                                    "Status": "OK" if pt.success else pt.note,
+                                }
+                                for pt in mp_res.points
+                            ]
+                        ),
+                        use_container_width=True,
+                        hide_index=True,
+                    )
+                    if mp_res.fitted_friction_multiplier is not None and st.button("Apply Fitted Multiplier", key="btn_mp_apply"):
+                        project.conditions.friction_multiplier = float(mp_res.fitted_friction_multiplier)
+                        st.session_state["result_dirty"] = True
+                        st.rerun()
 
     elif view == "profiles":
         section_header("Pipeline Elevation & Axial Hydraulics", right_text="Stacked Shared-X Profiles")
