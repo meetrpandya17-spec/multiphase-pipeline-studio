@@ -163,9 +163,9 @@ def _render_sizing_study(
         key=f"sz2_fullsw_{rev}",
     )
     b1, b2, b3 = st.columns([1.2, 1.2, 0.8])
-    run_sz = b1.button("Solve Coupled Sizing Matrix", type="primary", use_container_width=True, key=f"btn_sz2_run_{rev}")
-    run_hm = b2.button("Run Diameter x Flow Heatmap", use_container_width=True, key=f"btn_sz2_hm_{rev}")
-    if b3.button("Cancel", use_container_width=True, key=f"btn_sz2_cancel_{rev}"):
+    run_sz = b1.button("Solve Coupled Sizing Matrix", type="primary", width="stretch", key=f"btn_sz2_run_{rev}")
+    run_hm = b2.button("Run Diameter x Flow Heatmap", width="stretch", key=f"btn_sz2_hm_{rev}")
+    if b3.button("Cancel", width="stretch", key=f"btn_sz2_cancel_{rev}"):
         st.session_state["sz2_cancel"] = True
 
     constraints = SizingConstraintSpec(
@@ -229,7 +229,7 @@ def _render_sizing_study(
         else:
             st.warning("No standard pipe size satisfied all simultaneous constraints.")
 
-        st.plotly_chart(build_sizing_candidates_figure(study, units, pal), use_container_width=True, key="chart_sz2_cands", config=get_chart_config("sizing_candidates"))
+        st.plotly_chart(build_sizing_candidates_figure(study, units, pal), width="stretch", key="chart_sz2_cands", config=get_chart_config("sizing_candidates"))
         rows = [
             {
                 "Size": c.nps,
@@ -247,13 +247,13 @@ def _render_sizing_study(
             }
             for c in study.candidates
         ]
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
     hm = st.session_state.get("last_sizing_hm")
     if hm is not None:
         section_header("Diameter x Flow Rate Design Map")
         m_sel = st.radio("Heatmap Quantity", ["dp", "erosional"], format_func=lambda k: f"Total dP ({p_u})" if k == "dp" else "Max Erosional Ratio (v/v_e)", horizontal=True, key=f"hm_metric_{rev}")
-        st.plotly_chart(build_sizing_heatmap_figure(hm, units, pal, metric=m_sel), use_container_width=True, key="chart_sz2_hm", config=get_chart_config("sizing_heatmap"))
+        st.plotly_chart(build_sizing_heatmap_figure(hm, units, pal, metric=m_sel), width="stretch", key="chart_sz2_hm", config=get_chart_config("sizing_heatmap"))
 
 
 def _render_operating_cases(
@@ -290,7 +290,7 @@ def _render_operating_cases(
         ]
     )
     edited = st.data_editor(
-        case_df, num_rows="dynamic", use_container_width=True, hide_index=True, key=f"cases_ed_{rev}",
+        case_df, num_rows="dynamic", width="stretch", hide_index=True, key=f"cases_ed_{rev}",
         column_config={
             "Case": st.column_config.TextColumn(required=True),
             "Flow Value": st.column_config.NumberColumn(min_value=1e-4, format="%.4g"),
@@ -349,10 +349,10 @@ def _render_operating_cases(
                     for r in env.rows
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
-        st.plotly_chart(build_operating_cases_overlay_figure(env, units, pal), use_container_width=True, key="chart_cases_overlay", config=get_chart_config("operating_cases"))
+        st.plotly_chart(build_operating_cases_overlay_figure(env, units, pal), width="stretch", key="chart_cases_overlay", config=get_chart_config("operating_cases"))
 
 
 def _render_deliverability(
@@ -384,7 +384,7 @@ def _render_deliverability(
     sw = st.session_state.get("last_sweep")
     if sw is not None and sw.parameter == "Flow rate":
         x_vals = [pt.x_value for pt in sw.points]
-        st.plotly_chart(build_sweep_figure(sw, f"Flow rate, {project.conditions.flow_unit}", x_vals, units, pal), use_container_width=True, key="chart_deliv_sw", config=get_chart_config("parametric_sweep"))
+        st.plotly_chart(build_sweep_figure(sw, f"Flow rate, {project.conditions.flow_unit}", x_vals, units, pal), width="stretch", key="chart_deliv_sw", config=get_chart_config("parametric_sweep"))
         p_u = units.pressure
         t_u = units.temperature
         st.dataframe(
@@ -402,7 +402,7 @@ def _render_deliverability(
                     for pt in sw.points
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -418,10 +418,10 @@ def _render_deliverability(
     )
     target_p_pa = pressure_to_si(float(target_p_disp), p_u_inv)
     ib1, ib2 = st.columns(2)
-    if ib1.button("Solve Required Inlet Pressure", key=f"btn_inv_pin_{rev}", use_container_width=True):
+    if ib1.button("Solve Required Inlet Pressure", key=f"btn_inv_pin_{rev}", width="stretch"):
         with st.spinner("Solving inlet pressure by bisection..."):
             st.session_state["last_inv_res"] = solve_inlet_pressure_for_target_outlet(project, target_p_pa)
-    if ib2.button("Solve Maximum Deliverable Rate", key=f"btn_inv_qmax_{rev}", use_container_width=True):
+    if ib2.button("Solve Maximum Deliverable Rate", key=f"btn_inv_qmax_{rev}", width="stretch"):
         with st.spinner("Solving maximum rate by bisection..."):
             st.session_state["last_inv_res"] = solve_max_rate_for_target_outlet(project, target_p_pa)
 
@@ -487,7 +487,7 @@ def _render_deliverability(
                             for bname, bres in net_res.branches.items()
                         ]
                     ),
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                 )
                 st.dataframe(
@@ -504,7 +504,7 @@ def _render_deliverability(
                             for nb in net_res.node_balances
                         ]
                     ),
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                 )
 
@@ -551,7 +551,7 @@ def _render_tornado(
 
     tor = st.session_state.get("last_tornado")
     if tor is not None and tor.base_success:
-        st.plotly_chart(build_tornado_figure(tor, units, pal), use_container_width=True, key="chart_sens_tornado", config=get_chart_config("tornado"))
+        st.plotly_chart(build_tornado_figure(tor, units, pal), width="stretch", key="chart_sens_tornado", config=get_chart_config("tornado"))
         tor_rows = [
             {
                 "Parameter": b.parameter,
@@ -563,7 +563,7 @@ def _render_tornado(
             }
             for b in tor.bars
         ]
-        st.dataframe(pd.DataFrame(tor_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(tor_rows), width="stretch", hide_index=True)
 
     sw = st.session_state.get("last_sweep")
     if sw is not None:
@@ -573,7 +573,7 @@ def _render_tornado(
         else:
             x_lbl = f"Flow rate, {project.conditions.flow_unit}"
             x_disp = [pt.x_value for pt in sw.points]
-        st.plotly_chart(build_sweep_figure(sw, x_lbl, x_disp, units, pal), use_container_width=True, key="chart_sens_sweep", config=get_chart_config("parametric_sweep"))
+        st.plotly_chart(build_sweep_figure(sw, x_lbl, x_disp, units, pal), width="stretch", key="chart_sens_sweep", config=get_chart_config("parametric_sweep"))
 
 
 def _render_uncertainty(
@@ -638,9 +638,9 @@ def _render_uncertainty(
 
     b1, b2, b3 = st.columns([1.2, 0.9, 1.8])
     with b1:
-        run_mc = st.button("Run Monte Carlo", type="primary", use_container_width=True, key=f"btn_run_mc_{rev}")
+        run_mc = st.button("Run Monte Carlo", type="primary", width="stretch", key=f"btn_run_mc_{rev}")
     with b2:
-        if st.button("Cancel Run", use_container_width=True, key=f"btn_cancel_mc_{rev}"):
+        if st.button("Cancel Run", width="stretch", key=f"btn_cancel_mc_{rev}"):
             st.session_state["mc_cancel"] = True
     with b3:
         with st.popover("Method: Monte Carlo"):
@@ -692,9 +692,9 @@ def _render_uncertainty(
         )
         uc1, uc2 = st.columns(2, gap="medium")
         with uc1:
-            st.plotly_chart(build_uncertainty_pressure_band_figure(unc, units, pal), use_container_width=True, key="chart_mc_band", config=get_chart_config("mc_pressure_band"))
+            st.plotly_chart(build_uncertainty_pressure_band_figure(unc, units, pal), width="stretch", key="chart_mc_band", config=get_chart_config("mc_pressure_band"))
         with uc2:
-            st.plotly_chart(build_uncertainty_dp_histogram_figure(unc, units, pal), use_container_width=True, key="chart_mc_hist", config=get_chart_config("mc_histogram"))
+            st.plotly_chart(build_uncertainty_dp_histogram_figure(unc, units, pal), width="stretch", key="chart_mc_hist", config=get_chart_config("mc_histogram"))
 
         t_disp = f"deg{t_u}" if t_u in ("C", "F") else t_u
         st.dataframe(
@@ -726,7 +726,7 @@ def _render_uncertainty(
                     },
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -753,7 +753,7 @@ def _render_scenarios(
         )
     with c_btn:
         can_save = result is not None and result.success
-        if st.button("Save Current Solved Case", type="primary", disabled=not can_save, use_container_width=True, key=f"btn_sc_save_{rev}"):
+        if st.button("Save Current Solved Case", type="primary", disabled=not can_save, width="stretch", key=f"btn_sc_save_{rev}"):
             if result is not None:
                 scenarios = [s for s in scenarios if s.name != sc_name]
                 scenarios.append(make_saved_scenario(sc_name.strip() or f"Case {len(scenarios) + 1}", project, result))
@@ -785,8 +785,8 @@ def _render_scenarios(
                 for d in deltas
             ]
         )
-        st.dataframe(df_sc, use_container_width=True, hide_index=True)
-        st.plotly_chart(build_scenario_overlay_figure(scenarios, units, pal), use_container_width=True, key="chart_sc_overlay", config=get_chart_config("scenario_overlay"))
+        st.dataframe(df_sc, width="stretch", hide_index=True)
+        st.plotly_chart(build_scenario_overlay_figure(scenarios, units, pal), width="stretch", key="chart_sc_overlay", config=get_chart_config("scenario_overlay"))
         if st.button("Clear All Scenarios", key=f"btn_sc_clear_{rev}"):
             st.session_state["saved_scenarios"] = []
             st.rerun()
@@ -824,10 +824,10 @@ def _render_measured(
     if comp is not None:
         for w in comp.warnings:
             st.warning(w)
-        st.plotly_chart(build_measured_overlay_figure(comp, result, units, pal), use_container_width=True, key="chart_meas_overlay", config=get_chart_config("measured_overlay"))
+        st.plotly_chart(build_measured_overlay_figure(comp, result, units, pal), width="stretch", key="chart_meas_overlay", config=get_chart_config("measured_overlay"))
         q_opts = [q for q in ("pressure", "temperature", "holdup") if q in comp.metrics]
         if q_opts:
             q_sel = st.selectbox("Parity Variable", options=q_opts, key=f"meas_q_{rev}")
-            st.plotly_chart(build_measured_parity_figure(comp, units, pal, quantity=q_sel), use_container_width=True, key="chart_meas_parity", config=get_chart_config("measured_parity"))
+            st.plotly_chart(build_measured_parity_figure(comp, units, pal, quantity=q_sel), width="stretch", key="chart_meas_parity", config=get_chart_config("measured_parity"))
     else:
         st.info("Upload a CSV with header columns such as `distance (m), P (bar), T (C), holdup` to overlay parity and compute RMSE / MAPE.")

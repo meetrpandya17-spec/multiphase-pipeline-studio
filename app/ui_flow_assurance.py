@@ -113,8 +113,8 @@ def _render_hydrates_view(
         bd_pa = pressure_to_si(float(bd_disp), p_u)
 
     b1, b2 = st.columns([1.2, 1.3])
-    run_base = b1.button("Compute Hydrate & Inhibitor Dosing", type="primary", use_container_width=True, key=f"btn_fa_hyd_{rev}")
-    run_env = b2.button("Evaluate Across All Operating Cases", use_container_width=True, key=f"btn_fa_hyd_env_{rev}")
+    run_base = b1.button("Compute Hydrate & Inhibitor Dosing", type="primary", width="stretch", key=f"btn_fa_hyd_{rev}")
+    run_env = b2.button("Evaluate Across All Operating Cases", width="stretch", key=f"btn_fa_hyd_env_{rev}")
 
     if run_base:
         with st.spinner("Evaluating NeqSim CPA hydrate curve, water dew point & partitioning..."):
@@ -165,7 +165,7 @@ def _render_hydrates_view(
                     for r in h_env.case_rows
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -197,7 +197,7 @@ def _render_hydrates_view(
             unsafe_allow_html=True,
         )
         if hyd.node_risks:
-            st.plotly_chart(build_hydrate_subcooling_profile_figure(hyd, units, pal), use_container_width=True, key="chart_fa_hyd_prof", config=get_chart_config("hydrate_subcooling"))
+            st.plotly_chart(build_hydrate_subcooling_profile_figure(hyd, units, pal), width="stretch", key="chart_fa_hyd_prof", config=get_chart_config("hydrate_subcooling"))
         return
 
     st.markdown(
@@ -212,7 +212,7 @@ def _render_hydrates_view(
     )
 
     if hyd.node_risks:
-        st.plotly_chart(build_hydrate_subcooling_profile_figure(hyd, units, pal), use_container_width=True, key="chart_fa_hyd_prof", config=get_chart_config("hydrate_subcooling"))
+        st.plotly_chart(build_hydrate_subcooling_profile_figure(hyd, units, pal), width="stretch", key="chart_fa_hyd_prof", config=get_chart_config("hydrate_subcooling"))
 
     if hyd.dosing is not None:
         d = hyd.dosing
@@ -229,7 +229,7 @@ def _render_hydrates_view(
             {"Quantity": "Total Neat Chemical Injection Rate (+)", "Value": f"{d.neat_inhibitor_kg_h:,.1f}" if d.neat_inhibitor_kg_h is not None else "Unreachable", "Unit": "kg/h"},
             {"Quantity": f"Total Lean Injection Rate ({project.lean_inhibitor_wt_pct:.0f} wt%) (+)", "Value": f"{d.lean_inhibitor_kg_h:,.1f}" if d.lean_inhibitor_kg_h is not None else "Unreachable", "Unit": "kg/h"},
         ]
-        st.dataframe(pd.DataFrame(dose_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(dose_rows), width="stretch", hide_index=True)
         if d.unreachable_error:
             st.error(d.unreachable_error)
         if d.validity_warning:
@@ -288,7 +288,7 @@ def _render_cross_model_spread(
                 if r.model_name.startswith(("PipeBeggsAndBrills", "TwoFluidPipe", "PipeGray"))
             ]
         ),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -321,7 +321,7 @@ def _render_corrosion_view(
     project.corrosion_inhibitor_availability_pct = float(inh_avail)
 
     cb1, cb2 = st.columns([1.2, 1.3])
-    if cb1.button("Evaluate Corrosion & Sour-Service Screen", type="primary", use_container_width=True, key=f"btn_fa_corr_{rev}"):
+    if cb1.button("Evaluate Corrosion & Sour-Service Screen", type="primary", width="stretch", key=f"btn_fa_corr_{rev}"):
         with st.spinner("Evaluating NeqSim CO2 fugacities, aqueous pH & de Waard-Lotz-Dugstad 1995..."):
             corr = compute_corrosion_profile(project, result)
         st.session_state["last_corrosion"] = corr
@@ -329,7 +329,7 @@ def _render_corrosion_view(
         if corr.available:
             append_run_log("Info", "I-320", f"Corrosion check: max CR={corr.max_cr_inhibited_mm_yr:.2f} mm/yr.")
 
-    if cb2.button("Evaluate Across All Operating Cases", use_container_width=True, key=f"btn_fa_corr_env_{rev}"):
+    if cb2.button("Evaluate Across All Operating Cases", width="stretch", key=f"btn_fa_corr_env_{rev}"):
         with st.spinner("Running Operating Cases and evaluating corrosion across every case..."):
             cases_env = run_operating_cases(project)
             st.session_state["last_cases"] = cases_env
@@ -365,7 +365,7 @@ def _render_corrosion_view(
         unsafe_allow_html=True,
     )
     if corr.nodes:
-        st.plotly_chart(build_corrosion_profile_figure(corr, units, pal), use_container_width=True, key="chart_fa_corr", config=get_chart_config("corrosion_profile"))
+        st.plotly_chart(build_corrosion_profile_figure(corr, units, pal), width="stretch", key="chart_fa_corr", config=get_chart_config("corrosion_profile"))
         st.dataframe(
             pd.DataFrame(
                 [
@@ -384,7 +384,7 @@ def _render_corrosion_view(
                     for n in corr.nodes
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     for n in corr.notes:
@@ -436,7 +436,7 @@ def _render_slugging_view(
                     for r in sl.velocity_rows
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -456,7 +456,7 @@ def _render_slugging_view(
                     for p in sl.severe_slug_pairs
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -566,10 +566,10 @@ def _render_cooldown_view(
                 for s in all_cd.sections
             ]
         ),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
-    st.plotly_chart(build_cooldown_figure(cd_plot, units, pal), use_container_width=True, key="chart_fa_cooldown", config=get_chart_config("shutdown_cooldown"))
+    st.plotly_chart(build_cooldown_figure(cd_plot, units, pal), width="stretch", key="chart_fa_cooldown", config=get_chart_config("shutdown_cooldown"))
     for n in cd_plot.notes:
         st.caption(n)

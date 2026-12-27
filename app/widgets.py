@@ -146,7 +146,7 @@ def render_next_step_bar(
     with c_sp:
         st.caption(f"Target step: {target_lbl}")
     with c_btn:
-        if st.button(btn_text, key=f"next_btn_{current_node}", use_container_width=True):
+        if st.button(btn_text, key=f"next_btn_{current_node}", width="stretch"):
             st.session_state["active_nav"] = target_id
             st.rerun()
 
@@ -221,7 +221,7 @@ def stream_table(
     df["Product (Outlet)"] = df["Product (Outlet)"].astype(str)
     st.dataframe(
         df,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
         height=392,
         column_config={
@@ -268,7 +268,7 @@ def stream_composition_table(project: ProjectConfig, result: SimulationResult) -
     if rows:
         st.dataframe(
             pd.DataFrame(rows),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 

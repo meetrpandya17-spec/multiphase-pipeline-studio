@@ -482,7 +482,7 @@ def _render_project_page(
             for nid, label in INPUT_SEQUENCE
             for state in [node_states.get(nid, "not_started")]
         ]
-        st.dataframe(pd.DataFrame(summary_rows), use_container_width=True, hide_index=True, height=280)
+        st.dataframe(pd.DataFrame(summary_rows), width="stretch", hide_index=True, height=280)
 
         with st.expander("Service Velocity Criteria & Design Check Limits (+)", expanded=False):
             vc = db.velocity_criteria
@@ -496,7 +496,7 @@ def _render_project_page(
             ed_vel = st.data_editor(
                 vel_df,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
                 disabled=["Service"],
                 key=f"db_vel_ed_{rev}",
                 column_config={
@@ -596,7 +596,7 @@ def _render_run_tab(
     if cond.pipe_model == "PipeGray" and cond.thermal_mode != "ISOTHERMAL":
         gc1, gc2 = st.columns([3.0, 1.2])
         gc1.warning("Gray Wet-Gas Model (`PipeGray`) requires `ISOTHERMAL` thermal mode in NeqSim.")
-        if gc2.button("Switch to ISOTHERMAL", key=f"btn_gray_iso_{rev}", use_container_width=True):
+        if gc2.button("Switch to ISOTHERMAL", key=f"btn_gray_iso_{rev}", width="stretch"):
             cond.thermal_mode = "ISOTHERMAL"
             st.session_state["result_dirty"] = True
             st.rerun()
@@ -653,7 +653,7 @@ def _render_run_tab(
             if top_pipe != cond.pipe_model:
                 if st.button(
                     "Apply Recommended",
-                    use_container_width=True,
+                    width="stretch",
                     key=f"btn_apply_rec_pm_{rev}",
                 ):
                     cond.pipe_model = top_pipe  # type: ignore[assignment]
@@ -682,7 +682,7 @@ def _render_run_tab(
         }
         for i in issues
     ]
-    st.dataframe(pd.DataFrame(val_rows), use_container_width=True, hide_index=True, height=165)
+    st.dataframe(pd.DataFrame(val_rows), width="stretch", hide_index=True, height=165)
 
     b_run, b_mesh, _ = st.columns([1.2, 1.4, 1.6])
     with b_run:
@@ -690,14 +690,14 @@ def _render_run_tab(
             "Run Simulation",
             type="primary",
             disabled=blocking,
-            use_container_width=True,
+            width="stretch",
             key="btn_run_sim",
         )
     with b_mesh:
         mesh_clicked = st.button(
             "Mesh Convergence Check",
             disabled=blocking,
-            use_container_width=True,
+            width="stretch",
             key="btn_run_mesh",
         )
 
@@ -717,7 +717,7 @@ def _render_run_tab(
                 for pt in mres.points
             ]
         )
-        st.dataframe(mesh_df, use_container_width=True, hide_index=True)
+        st.dataframe(mesh_df, width="stretch", hide_index=True)
 
     if run_clicked:
         execute_simulation(project, units)

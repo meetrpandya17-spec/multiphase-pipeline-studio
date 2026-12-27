@@ -96,7 +96,7 @@ def _render_components_section(
             pal=pal,
         )
     with c_add:
-        if st.button("Add Component", type="primary", use_container_width=True, key=f"btn_add_comp_{rev}"):
+        if st.button("Add Component", type="primary", width="stretch", key=f"btn_add_comp_{rev}"):
             if comp_to_add not in existing_names:
                 fluid.components.append(ComponentSpec(name=comp_to_add, amount=0.0))
                 st.session_state["project_rev"] = rev + 1
@@ -131,7 +131,7 @@ def _render_components_section(
             if abs(new_amt - comp.amount) > 1e-12:
                 comp.amount = float(new_amt)
                 st.session_state["result_dirty"] = True
-            if r4.button("Remove", key=f"del_comp_{rev}_{idx}_{comp.name}", use_container_width=True):
+            if r4.button("Remove", key=f"del_comp_{rev}_{idx}_{comp.name}", width="stretch"):
                 to_delete = idx
         if to_delete is not None:
             removed = fluid.components.pop(to_delete)
@@ -153,14 +153,14 @@ def _render_components_section(
     b1, b2, _ = st.columns([1.2, 1.0, 2.0])
     with b1:
         if fluid.basis in ("mol%", "mass%"):
-            if st.button("Normalize to 100%", disabled=total_comp <= 0.0, use_container_width=True, key=f"comp_norm_{rev}"):
+            if st.button("Normalize to 100%", disabled=total_comp <= 0.0, width="stretch", key=f"comp_norm_{rev}"):
                 fluid.components = normalize_components(fluid.components, 100.0)
                 st.session_state["project_rev"] = rev + 1
                 st.session_state["result_dirty"] = True
                 append_run_log("Info", "I-038", "Normalized fluid composition to 100.00%.")
                 st.rerun()
     with b2:
-        if st.button("Clear All", disabled=len(fluid.components) == 0, use_container_width=True, key=f"comp_clear_{rev}"):
+        if st.button("Clear All", disabled=len(fluid.components) == 0, width="stretch", key=f"comp_clear_{rev}"):
             fluid.components = []
             st.session_state["project_rev"] = rev + 1
             st.session_state["result_dirty"] = True
@@ -185,7 +185,7 @@ def _render_components_section(
 
         pi1, pi2 = st.columns([1.2, 1.0])
         replace_mode = pi1.checkbox("Replace existing components", value=True, key=f"comp_imp_rep_{rev}")
-        if pi2.button("Parse & Apply Analysis", type="primary", use_container_width=True, key=f"comp_imp_go_{rev}"):
+        if pi2.button("Parse & Apply Analysis", type="primary", width="stretch", key=f"comp_imp_go_{rev}"):
             updated_specs, alias_hits, unmatched, parsed_specs = import_composition_text(
                 raw_import, db_components, fluid.components, replace_mode=replace_mode
             )
@@ -211,7 +211,7 @@ def _render_characterization_section(project: ProjectConfig, pal: dict[str, str]
 
     section_header("TBP Cuts (Oil / Condensate Fractions)", right_text=f"{len(char.tbp_cuts)} cuts | Basis: {fluid.basis}")
     ca1, ca2 = st.columns([1.2, 2.2])
-    if ca1.button("Add TBP Cut", type="primary", use_container_width=True, key=f"tbp_add_{rev}"):
+    if ca1.button("Add TBP Cut", type="primary", width="stretch", key=f"tbp_add_{rev}"):
         idx_cut = len(char.tbp_cuts) + 1
         char.tbp_cuts.append(
             TbpCutSpec(
@@ -247,7 +247,7 @@ def _render_characterization_section(project: ProjectConfig, pal: dict[str, str]
                 if abs(n_mw / 1000.0 - cut.molar_mass_kg_mol) > 1e-7:
                     cut.molar_mass_kg_mol = float(n_mw) / 1000.0
                     st.session_state["result_dirty"] = True
-                if c4.button("Delete", key=f"tbp_del_{rev}_{idx}", use_container_width=True):
+                if c4.button("Delete", key=f"tbp_del_{rev}_{idx}", width="stretch"):
                     to_del = idx
                 c5, c6, _ = st.columns([1.0, 1.0, 1.7])
                 n_sg = c5.number_input("Specific Gravity (water=1)", min_value=0.45, max_value=1.25, value=float(cut.specific_gravity), step=0.01, format="%.4f", key=f"tbp_sg_{rev}_{idx}")
@@ -316,7 +316,7 @@ def _render_characterization_section(project: ProjectConfig, pal: dict[str, str]
                     for r in pc_rows
                 ]
             )
-            st.dataframe(df_pc, use_container_width=True, hide_index=True)
+            st.dataframe(df_pc, width="stretch", hide_index=True)
         else:
             st.info("Add TBP cuts or enable a Plus fraction alongside base components to inspect generated pseudo-components.")
     except Exception as exc:
@@ -374,7 +374,7 @@ def _render_thermo_section(project: ProjectConfig, pal: dict[str, str], rev: int
         cls_df = pd.DataFrame(
             [{"Component": k, "Chemical Class": v.replace("_", " ")} for k, v in adv.classifications.items()]
         )
-        st.dataframe(cls_df, use_container_width=True, hide_index=True, height=min(220, 38 + 28 * len(cls_df)))
+        st.dataframe(cls_df, width="stretch", hide_index=True, height=min(220, 38 + 28 * len(cls_df)))
 
     for rec in adv.recommendations:
         rc1, rc2 = st.columns([3.4, 0.9], vertical_alignment="center")
@@ -382,7 +382,7 @@ def _render_thermo_section(project: ProjectConfig, pal: dict[str, str], rev: int
         if rc2.button(
             f"Apply {rec.eos}",
             key=f"adv_apply_{rev}_{rec.rank}_{rec.eos}",
-            use_container_width=True,
+            width="stretch",
             disabled=(fluid.eos == rec.eos),
         ):
             fluid.eos = rec.eos
@@ -433,7 +433,7 @@ def _render_thermo_section(project: ProjectConfig, pal: dict[str, str], rev: int
         )
         st.dataframe(
             df_agr,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             column_config={
                 "Gas Mol": st.column_config.NumberColumn("Gas Mol", format="%.4f"),
@@ -635,7 +635,7 @@ def _render_feed_and_flash_section(
             st.rerun()
         fb1, fb2 = st.columns([1.4, 1.0])
         with fb1:
-            flash_btn = st.button("Run Flash & Envelope", type="primary", use_container_width=True, key=f"btn_flash_{rev}")
+            flash_btn = st.button("Run Flash & Envelope", type="primary", width="stretch", key=f"btn_flash_{rev}")
         with fb2:
             log_p_env = st.checkbox("Log pressure axis", value=False, key=f"env_log_p_{rev}")
 
@@ -684,7 +684,7 @@ def _render_feed_and_flash_section(
             ]
             st.dataframe(
                 pd.DataFrame(phase_rows),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
                 column_config={
                     "Mol Frac": st.column_config.NumberColumn("Mol Frac", format="%.4f"),
@@ -708,7 +708,7 @@ def _render_feed_and_flash_section(
                     pal,
                     log_pressure=log_p_env,
                 )
-                st.plotly_chart(fig_env, use_container_width=True, key="chart_fluid_envelope", config=get_chart_config("phase_envelope"))
+                st.plotly_chart(fig_env, width="stretch", key="chart_fluid_envelope", config=get_chart_config("phase_envelope"))
                 if env_res.note:
                     st.caption(env_res.note)
             elif env_res and env_res.error_message:

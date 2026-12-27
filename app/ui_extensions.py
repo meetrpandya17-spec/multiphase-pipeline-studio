@@ -100,7 +100,7 @@ def render_black_oil_view(
             for r in res.rows
         ]
     )
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    st.dataframe(df, width="stretch", hide_index=True)
 
 
 def render_terrain_import_view(
@@ -186,7 +186,7 @@ def render_terrain_import_view(
     apply_workbench_layout(fig, pal=pal, height=320)
     fig.update_xaxes(title_text="Distance, m")
     fig.update_yaxes(title_text="Elevation, m")
-    st.plotly_chart(fig, use_container_width=True, config=get_chart_config("terrain_simplified"))
+    st.plotly_chart(fig, width="stretch", config=get_chart_config("terrain_simplified"))
 
     if st.button("Apply Simplified Segments to Pipeline Layout", type="primary", key=f"ter_apply_{rev}"):
         ref = project.sections[0] if project.sections else None
@@ -276,7 +276,7 @@ def render_erosion_view(
             for r in res.rows
         ]
     )
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    st.dataframe(df, width="stretch", hide_index=True)
 
 
 def render_deposits_view(
@@ -331,7 +331,7 @@ def render_deposits_view(
                         for p in sc_res.nodes
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 

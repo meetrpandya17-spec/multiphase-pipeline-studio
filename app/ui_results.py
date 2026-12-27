@@ -208,7 +208,7 @@ def _render_mechanical_results(
         f'</div>',
         unsafe_allow_html=True,
     )
-    st.plotly_chart(build_mechanical_design_figure(mech, units, pal), use_container_width=True, key="chart_res_mech", config=get_chart_config("mechanical_design"))
+    st.plotly_chart(build_mechanical_design_figure(mech, units, pal), width="stretch", key="chart_res_mech", config=get_chart_config("mechanical_design"))
 
     if mech.sections:
         section_header("Per-Section Mechanical Design Table (+)", right_text=f"Hydrotest limit {mech.hydrotest_max_pct_smys:.0f}% SMYS")
@@ -234,7 +234,7 @@ def _render_mechanical_results(
                     for r in mech.sections
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -251,7 +251,7 @@ def _render_mechanical_results(
         {"Quantity": f"Gas Line Pack (actual / {mech.standard_ref_note})", "Value": f"{mech.gas_line_pack_actual_m3:,.2f} m3 | {mech.gas_line_pack_mass_kg:,.1f} kg | {mech.gas_line_pack_sm3:,.0f} Sm3", "Unit": "Sm3"},
         {"Quantity": f"Liquid Line Pack (actual / {mech.standard_ref_note})", "Value": f"{mech.liquid_line_pack_actual_m3:,.2f} m3 | {mech.liquid_line_pack_mass_kg:,.1f} kg | {mech.liquid_line_pack_sm3:,.2f} Sm3", "Unit": "Sm3"},
     ]
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
     section_header(
         "ASME B16.5 Flange Class Screening (+)",
@@ -270,7 +270,7 @@ def _render_mechanical_results(
                     for r in mech.flange_ratings_table
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     if mech.flange_source_note:
@@ -327,7 +327,7 @@ def _render_mechanical_results(
                     )
                 )
                 apply_workbench_layout(fig_bd, height=280, x_title="Time, s", y_title=f"Pressure, {p_u}")
-                st.plotly_chart(fig_bd, use_container_width=True, key="chart_bd_curve")
+                st.plotly_chart(fig_bd, width="stretch", key="chart_bd_curve")
                 st.caption(bd_res.disclaimer)
 
 
@@ -353,7 +353,7 @@ def _render_design_check_summary(
     eval_all = c_btn1.button(
         "Evaluate Across All Operating Cases",
         type="primary",
-        use_container_width=True,
+        width="stretch",
         key="btn_dc_eval_cases",
     )
     c_btn2.caption(
@@ -432,7 +432,7 @@ def _render_design_check_summary(
 
     st.dataframe(
         df_dc.style.map(_status_style, subset=["Status"]),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -445,7 +445,7 @@ def _render_design_check_summary(
     nav_cols = st.columns(len(seen_targets))
     for col, (t_nav, t_lbl) in zip(nav_cols, seen_targets):
         short_lbl = t_lbl.split("->")[-1].strip()
-        if col.button(short_lbl, key=f"dc_jump_{t_nav}", use_container_width=True, help=f"Open {t_lbl}"):
+        if col.button(short_lbl, key=f"dc_jump_{t_nav}", width="stretch", help=f"Open {t_lbl}"):
             st.session_state["active_nav"] = t_nav
             st.rerun()
 
@@ -470,7 +470,7 @@ def _render_design_check_summary(
             ),
             file_name=f"{slug}_design_check.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
+            width="stretch",
             key="dl_dc_xlsx",
         )
     with dc_e2:
@@ -486,7 +486,7 @@ def _render_design_check_summary(
             ),
             file_name=f"{slug}_design_check.html",
             mime="text/html",
-            use_container_width=True,
+            width="stretch",
             key="dl_dc_html",
         )
     with dc_e3:
@@ -495,7 +495,7 @@ def _render_design_check_summary(
             data=export_pdf_report(project, result, units, design_check_res=dc),
             file_name=f"{slug}_design_check.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
             key="dl_dc_pdf",
         )
 
@@ -597,13 +597,13 @@ def render_results_tab(
         section_header("Cross-Checks & All Models Comparison", right_text="On-demand (keeps Run fast)")
         all_sig = (project.model_dump_json(), round(result.total_dp_pa, 2))
         xc1, xc2 = st.columns(2, gap="small")
-        if xc1.button("Run Cross-Checks (B6 & Beggs-Brill E7)", use_container_width=True, key="btn_run_b6_e7"):
+        if xc1.button("Run Cross-Checks (B6 & Beggs-Brill E7)", width="stretch", key="btn_run_b6_e7"):
             with st.spinner("Running B6 sanity band & independent Beggs & Brill (E7)..."):
                 st.session_state["last_sanity_comp"] = run_independent_sanity_check(project, main_result=result)
                 st.session_state["last_bb_ref"] = run_bb_reference(project, main_result=result)
                 st.session_state["last_sanity_sig"] = sanity_sig
                 st.rerun()
-        if xc2.button("Run All Models Comparison (dP, Tout, Holdup)", use_container_width=True, key="btn_run_all_models"):
+        if xc2.button("Run All Models Comparison (dP, Tout, Holdup)", width="stretch", key="btn_run_all_models"):
             with st.spinner("Comparing PipeBeggsAndBrills, TwoFluidPipe, PipeGray & BB E7..."):
                 st.session_state["last_all_models"] = run_all_models_comparison(project, main_result=result)
                 st.session_state["last_all_models_sig"] = all_sig
@@ -625,7 +625,7 @@ def render_results_tab(
                         for r in am_comp.rows
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
             st.caption(am_comp.disclaimer)
@@ -641,10 +641,10 @@ def render_results_tab(
                     data=st.session_state["_exp_xlsx"],
                     file_name=f"{slug}_workbook.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_res_xlsx",
                 )
-            elif st.button("Prepare Excel (.xlsx)", use_container_width=True, key="btn_prep_xlsx"):
+            elif st.button("Prepare Excel (.xlsx)", width="stretch", key="btn_prep_xlsx"):
                 st.session_state["_exp_xlsx"] = export_excel_bytes(
                     project,
                     result,
@@ -664,10 +664,10 @@ def render_results_tab(
                     data=st.session_state["_exp_html"],
                     file_name=f"{slug}_report.html",
                     mime="text/html",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_res_html",
                 )
-            elif st.button("Prepare HTML (.html)", use_container_width=True, key="btn_prep_html"):
+            elif st.button("Prepare HTML (.html)", width="stretch", key="btn_prep_html"):
                 st.session_state["_exp_html"] = export_html_report(
                     project,
                     result,
@@ -685,10 +685,10 @@ def render_results_tab(
                     data=st.session_state["_exp_pdf"],
                     file_name=f"{slug}_summary.pdf",
                     mime="application/pdf",
-                    use_container_width=True,
+                    width="stretch",
                     key="dl_res_pdf",
                 )
-            elif st.button("Prepare PDF (.pdf)", use_container_width=True, key="btn_prep_pdf"):
+            elif st.button("Prepare PDF (.pdf)", width="stretch", key="btn_prep_pdf"):
                 st.session_state["_exp_pdf"] = export_pdf_report(
                     project,
                     result,
@@ -703,7 +703,7 @@ def render_results_tab(
                 data=export_sections_csv(result, units),
                 file_name=f"{slug}_sections.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width="stretch",
                 key="dl_res_csv",
             )
 
@@ -750,7 +750,7 @@ def render_results_tab(
                     {"Label": "Pt 2", f"Flow ({f_u_cal})": round(project.conditions.flow_value, 3), f"Inlet P ({p_u})": p_in_def, f"Inlet T ({t_disp_u})": t_in_def, f"Measured dP ({p_u})": dp_def},
                 ]
             )
-            edited_mp = st.data_editor(mp_df_def, num_rows="dynamic", use_container_width=True, hide_index=True, key="mp_cal_editor")
+            edited_mp = st.data_editor(mp_df_def, num_rows="dynamic", width="stretch", hide_index=True, key="mp_cal_editor")
             if st.button("Fit Shared Friction Multiplier", key="btn_mp_cal_fit"):
                 pts_in: list[CalibrationPointInput] = []
                 for _, erow in edited_mp.iterrows():
@@ -783,7 +783,7 @@ def render_results_tab(
                                 for pt in mp_res.points
                             ]
                         ),
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True,
                     )
                     if mp_res.fitted_friction_multiplier is not None and st.button("Apply Fitted Multiplier", key="btn_mp_apply"):
@@ -811,18 +811,18 @@ def render_results_tab(
                         if r.model_name.startswith(("PipeBeggsAndBrills", "TwoFluidPipe", "PipeGray"))
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
-        st.plotly_chart(fig_schematic, use_container_width=True, key="chart_hyd_schematic", config=get_chart_config("pipeline_schematic"))
-        st.plotly_chart(fig_profile, use_container_width=True, key="chart_hyd_profile", config=get_chart_config("pipeline_profile"))
+        st.plotly_chart(fig_schematic, width="stretch", key="chart_hyd_schematic", config=get_chart_config("pipeline_schematic"))
+        st.plotly_chart(fig_profile, width="stretch", key="chart_hyd_profile", config=get_chart_config("pipeline_profile"))
         c1, c2 = st.columns(2, gap="medium")
         with c1:
             section_header("Cumulative Pressure Waterfall", right_text=p_u)
-            st.plotly_chart(fig_waterfall, use_container_width=True, key="chart_hyd_waterfall", config=get_chart_config("pressure_waterfall"))
+            st.plotly_chart(fig_waterfall, width="stretch", key="chart_hyd_waterfall", config=get_chart_config("pressure_waterfall"))
         with c2:
             section_header("Section Mechanism Decomposition", right_text="Terms marked + computed outside NeqSim")
-            st.plotly_chart(fig_dp, use_container_width=True, key="chart_hyd_dp_bar", config=get_chart_config("dp_breakdown"))
+            st.plotly_chart(fig_dp, width="stretch", key="chart_hyd_dp_bar", config=get_chart_config("dp_breakdown"))
 
         section_header("Ordered Section Summary Table", right_text="Friction/Gravity/Accel computed outside NeqSim (+)")
         adv_cols = st.checkbox("Show dP breakdown columns (+)", value=True, key="res_show_adv_cols")
@@ -850,7 +850,7 @@ def render_results_tab(
                 row[f"Accel + ({p_u})"] = round(pressure_from_si(s.dp_accel_pa, p_u), 3)
                 row[f"Fit + ({p_u})"] = round(pressure_from_si(s.dp_fitting_pa, p_u), 3)
             rows.append(row)
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
         cc = run_hydraulic_crosschecks(project, result)
         if cc.items:
@@ -871,7 +871,7 @@ def render_results_tab(
                         for it in cc.items
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -879,10 +879,10 @@ def render_results_tab(
         section_header("Phase Fractions & Fluid Properties", right_text="Axial Profiles along Pipe")
         ph1, ph2 = st.columns(2, gap="medium")
         with ph1:
-            st.plotly_chart(fig_pfrac, use_container_width=True, key="chart_ph_frac", config=get_chart_config("phase_fractions"))
+            st.plotly_chart(fig_pfrac, width="stretch", key="chart_ph_frac", config=get_chart_config("phase_fractions"))
         with ph2:
-            st.plotly_chart(fig_prho, use_container_width=True, key="chart_ph_rho", config=get_chart_config("phase_densities"))
-        st.plotly_chart(fig_pmu, use_container_width=True, key="chart_ph_mu", config=get_chart_config("phase_viscosities"))
+            st.plotly_chart(fig_prho, width="stretch", key="chart_ph_rho", config=get_chart_config("phase_densities"))
+        st.plotly_chart(fig_pmu, width="stretch", key="chart_ph_mu", config=get_chart_config("phase_viscosities"))
 
         section_header("Phase Envelope & Operating P-T Path")
         env_sig = (project.fluid.model_dump_json(), round(result.inlet_temperature_k, 4), round(result.inlet_pressure_pa, 2))
@@ -931,7 +931,7 @@ def render_results_tab(
                     log_pressure=log_p_res,
                     hydrate_analysis=hyd_res if show_hyd else None,
                 )
-                st.plotly_chart(fig_env_path, use_container_width=True, key="chart_ph_env_path", config=get_chart_config("phase_envelope_path"))
+                st.plotly_chart(fig_env_path, width="stretch", key="chart_ph_env_path", config=get_chart_config("phase_envelope_path"))
                 wc = compute_water_content_summary(project.fluid, result.inlet_temperature_k, result.inlet_pressure_pa)
                 if wc["water_mol_pct"] and wc["water_mol_pct"] > 0.0:
                     wdp_s = (
@@ -960,7 +960,7 @@ def render_results_tab(
         if comp_options:
             chosen_comp = st.selectbox("Component", options=comp_options, index=0, key="comp_profile_selector")
             fig_comp = build_composition_profile_figure(result, chosen_comp, units, pal)
-            st.plotly_chart(fig_comp, use_container_width=True, key="chart_comp_profile", config=get_chart_config("composition_profile"))
+            st.plotly_chart(fig_comp, width="stretch", key="chart_comp_profile", config=get_chart_config("composition_profile"))
 
     elif view == "inventory":
         section_header("Liquid Inventory & Low-Point Accumulation", right_text="Trapezoidal holdup integration (+)")
@@ -992,4 +992,4 @@ def render_results_tab(
             if r.length_m > 0.0
         ]
         if inv_rows:
-            st.dataframe(pd.DataFrame(inv_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(inv_rows), width="stretch", hide_index=True)

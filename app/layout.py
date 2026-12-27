@@ -323,7 +323,7 @@ def render_command_bar(
             "Run",
             type="primary",
             disabled=blocking,
-            use_container_width=True,
+            width="stretch",
             key="cmd_run",
             help="Solve full multiphase pipeline simulation" if not blocking else "Blocked: fix required input errors first",
         ):
@@ -332,22 +332,22 @@ def render_command_bar(
             st.rerun()
 
     with c_rst:
-        if st.button("New / Reset", use_container_width=True, key="cmd_reset", help="Start a clean empty project (no components)"):
+        if st.button("New / Reset", width="stretch", key="cmd_reset", help="Start a clean empty project (no components)"):
             load_project_into_state(new_empty_project(), "Initialized empty project")
             st.rerun()
 
     with c_open:
-        with st.popover("Open", use_container_width=True):
+        with st.popover("Open", width="stretch"):
             saved_files = [f.name for f in sorted(PROJECTS_DIR.glob("*.json")) if f.name != "custom_fluid.json"]
             if saved_files:
                 sel_file = st.selectbox("Example / Saved Project", options=saved_files, key="cmd_open_file")
-                if st.button("Open Selected File", use_container_width=True, key="cmd_open_file_btn"):
+                if st.button("Open Selected File", width="stretch", key="cmd_open_file_btn"):
                     raw = (PROJECTS_DIR / sel_file).read_text(encoding="utf-8")
                     load_project_into_state(load_project_json(raw), f"Opened projects/{sel_file}")
                     st.rerun()
             st.divider()
             up_json = st.file_uploader("Upload Project JSON", type=["json"], key="cmd_upload_json")
-            if up_json is not None and st.button("Load Uploaded JSON", use_container_width=True, key="cmd_load_up_btn"):
+            if up_json is not None and st.button("Load Uploaded JSON", width="stretch", key="cmd_load_up_btn"):
                 try:
                     loaded = load_project_json(up_json.getvalue().decode("utf-8"))
                     load_project_into_state(loaded, f"Opened {up_json.name}")
@@ -356,11 +356,11 @@ def render_command_bar(
                     st.error(f"Invalid project JSON: {exc}")
 
     with c_save:
-        with st.popover("Save", use_container_width=True):
+        with st.popover("Save", width="stretch"):
             is_hosted = is_hosted_env()
             slug = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in project.project_name.strip().lower()).strip("_") or "pipeline_project"
             if not is_hosted:
-                if st.button("Save to projects/", use_container_width=True, key="cmd_save_local"):
+                if st.button("Save to projects/", width="stretch", key="cmd_save_local"):
                     out_path = PROJECTS_DIR / f"{slug}.json"
                     out_path.write_text(project.model_dump_json(indent=2), encoding="utf-8")
                     st.session_state["file_modified"] = False
@@ -373,12 +373,12 @@ def render_command_bar(
                 data=project.model_dump_json(indent=2).encode("utf-8"),
                 file_name=f"{slug}.json",
                 mime="application/json",
-                use_container_width=True,
+                width="stretch",
                 key="cmd_dl_json",
             )
 
     with c_unit:
-        with st.popover("Units", use_container_width=True):
+        with st.popover("Units", width="stretch"):
             u_p = st.selectbox("Pressure", list(PRESSURE_UNITS), index=list(PRESSURE_UNITS).index(units.pressure), key="cmd_u_p")
             u_t = st.selectbox("Temperature", list(TEMP_UNITS), index=list(TEMP_UNITS).index(units.temperature), key="cmd_u_t")
             u_f = st.selectbox(
@@ -396,13 +396,13 @@ def render_command_bar(
                 updated_units = UnitPreferences(pressure=u_p, temperature=u_t, flow=u_f, length=u_l, diameter=u_d)
 
     with c_help:
-        if st.button("Help", use_container_width=True, key="cmd_help"):
+        if st.button("Help", width="stretch", key="cmd_help"):
             st.session_state["show_help_dialog"] = True
 
     with c_thm:
         is_dark = bool(st.session_state.get("dark_mode", False))
         lbl = "Light UI" if is_dark else "Dark UI"
-        if st.button(lbl, use_container_width=True, key="cmd_theme"):
+        if st.button(lbl, width="stretch", key="cmd_theme"):
             st.session_state["dark_mode"] = not is_dark
             st.rerun()
 
@@ -430,7 +430,7 @@ def render_navigator_tree(
                     f"{marker} {label}",
                     key=f"nav_tree_{nid}",
                     type="primary" if is_active else "secondary",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     st.session_state["active_nav"] = nid
                     st.rerun()

@@ -74,7 +74,7 @@ def render_pipe_tab(
         if project.sections:
             section_header("Pipeline Elevation Sketch", right_text=f"{len(project.sections)} total items")
             fig_sketch = build_elevation_sketch_figure(project.sections, units, pal)
-            st.plotly_chart(fig_sketch, use_container_width=True, key=f"chart_pipe_sketch_{view}", config=get_chart_config("elevation_sketch"))
+            st.plotly_chart(fig_sketch, width="stretch", key=f"chart_pipe_sketch_{view}", config=get_chart_config("elevation_sketch"))
         else:
             st.warning("W-009 No pipeline segments defined. Add a pipe section below.")
 
@@ -100,7 +100,7 @@ def _render_fittings_view(
     section_header("Fittings & Minor-Loss Coefficients (Crane TP-410)", right_text="Computed outside NeqSim")
 
     b1, b2, b3, b4 = st.columns(4)
-    if b1.button("Add 90 deg Elbow (K=0.75)", type="primary", use_container_width=True, key=f"fit_add_90_{rev}"):
+    if b1.button("Add 90 deg Elbow (K=0.75)", type="primary", width="stretch", key=f"fit_add_90_{rev}"):
         last_d = project.sections[-1].diameter_m if project.sections else 0.15
         project.sections.append(
             PipeSectionConfig(
@@ -118,7 +118,7 @@ def _render_fittings_view(
         append_run_log("Info", "I-042", "Added 90 deg Elbow (K=0.75).")
         st.rerun()
 
-    if b2.button("Add Generic Fitting (K=0.50)", use_container_width=True, key=f"fit_add_gen_{rev}"):
+    if b2.button("Add Generic Fitting (K=0.50)", width="stretch", key=f"fit_add_gen_{rev}"):
         last_d = project.sections[-1].diameter_m if project.sections else 0.15
         project.sections.append(
             PipeSectionConfig(
@@ -217,7 +217,7 @@ def _render_fittings_view(
                         sec.diameter_m = new_d_si
                         st.session_state["result_dirty"] = True
                 with fc2:
-                    if st.button("Remove Fitting", key=f"fit_del_{rev}_{idx}", use_container_width=True):
+                    if st.button("Remove Fitting", key=f"fit_del_{rev}_{idx}", width="stretch"):
                         to_del = idx
         if to_del is not None:
             project.sections.pop(to_del)
@@ -239,7 +239,7 @@ def _render_fittings_view(
         if s.section_type in ("Elbow 90 deg", "Generic fitting (K only)") or s.k_minor > 0.0
     ]
     if k_rows:
-        st.dataframe(pd.DataFrame(k_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(k_rows), width="stretch", hide_index=True)
 
 
 def _render_sections_view(
@@ -253,7 +253,7 @@ def _render_sections_view(
     p_u = units.pressure
 
     b1, b2, b3, b4 = st.columns([1.15, 1.25, 1.0, 1.05])
-    if b1.button("Add Pipe Section", type="primary", use_container_width=True, key=f"sec_add_pipe_{rev}"):
+    if b1.button("Add Pipe Section", type="primary", width="stretch", key=f"sec_add_pipe_{rev}"):
         n = len(project.sections) + 1
         last_d = project.sections[-1].diameter_m if project.sections else 0.15
         project.sections.append(
@@ -269,7 +269,7 @@ def _render_sections_view(
         append_run_log("Info", "I-040", f"Added horizontal pipe section #{n}.")
         st.rerun()
 
-    if b2.button("Add Inclined Pipe", use_container_width=True, key=f"sec_add_inc_{rev}"):
+    if b2.button("Add Inclined Pipe", width="stretch", key=f"sec_add_inc_{rev}"):
         n = len(project.sections) + 1
         last_d = project.sections[-1].diameter_m if project.sections else 0.15
         len_m = 200.0
@@ -291,7 +291,7 @@ def _render_sections_view(
         append_run_log("Info", "I-041", f"Added inclined pipe section #{n} ({ang:.0f} deg; adjust angle below).")
         st.rerun()
 
-    if b3.button("Add 90 deg Elbow", use_container_width=True, key=f"sec_add_elb_{rev}"):
+    if b3.button("Add 90 deg Elbow", width="stretch", key=f"sec_add_elb_{rev}"):
         n = len(project.sections) + 1
         last_d = project.sections[-1].diameter_m if project.sections else 0.15
         project.sections.append(
@@ -309,7 +309,7 @@ def _render_sections_view(
         st.session_state["result_dirty"] = True
         st.rerun()
 
-    if b4.button("Add Generic Fitting", use_container_width=True, key=f"sec_add_fit_{rev}"):
+    if b4.button("Add Generic Fitting", width="stretch", key=f"sec_add_fit_{rev}"):
         n = len(project.sections) + 1
         last_d = project.sections[-1].diameter_m if project.sections else 0.15
         project.sections.append(
@@ -345,13 +345,13 @@ def _render_sections_view(
 
         with st.expander(hdr, expanded=(idx == len(project.sections) - 1 and len(project.sections) <= 4)):
             ac = st.columns([1, 1, 1, 1, 2.5])
-            if ac[0].button("Move Up", key=f"sec_up_{rev}_{idx}", disabled=(idx == 0), use_container_width=True):
+            if ac[0].button("Move Up", key=f"sec_up_{rev}_{idx}", disabled=(idx == 0), width="stretch"):
                 action = ("up", idx)
-            if ac[1].button("Move Down", key=f"sec_dn_{rev}_{idx}", disabled=(idx == len(project.sections) - 1), use_container_width=True):
+            if ac[1].button("Move Down", key=f"sec_dn_{rev}_{idx}", disabled=(idx == len(project.sections) - 1), width="stretch"):
                 action = ("down", idx)
-            if ac[2].button("Duplicate", key=f"sec_dup_{rev}_{idx}", use_container_width=True):
+            if ac[2].button("Duplicate", key=f"sec_dup_{rev}_{idx}", width="stretch"):
                 action = ("dup", idx)
-            if ac[3].button("Delete", key=f"sec_del_{rev}_{idx}", use_container_width=True):
+            if ac[3].button("Delete", key=f"sec_del_{rev}_{idx}", width="stretch"):
                 action = ("del", idx)
 
             col_a, col_b = st.columns([1.0, 1.0], gap="medium")
@@ -663,7 +663,7 @@ def _render_sections_view(
                     ed_inf = st.data_editor(
                         inf_df,
                         num_rows="dynamic",
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True,
                         key=f"sec_infit_{rev}_{idx}",
                         column_config={
@@ -791,7 +791,7 @@ def _render_sections_view(
                     }
                     for c in sizing.candidates
                 ]
-                st.dataframe(pd.DataFrame(cand_rows), use_container_width=True, hide_index=True)
+                st.dataframe(pd.DataFrame(cand_rows), width="stretch", hide_index=True)
 
 
 def _render_material_view(
@@ -884,7 +884,7 @@ def _render_material_view(
             st.success(f"Installed wall ({mech.current_wall_m * 1000:.2f} mm) PASSES {mech.design_code} wall & {mech.pct_smys_design:.1f}% SMYS checks.")
         else:
             st.error("Installed wall fails ASME wall thickness or MAOP checks.")
-        st.plotly_chart(build_mechanical_design_figure(mech, units, pal), use_container_width=True, key="chart_pipe_mech", config=get_chart_config("mechanical_design"))
+        st.plotly_chart(build_mechanical_design_figure(mech, units, pal), width="stretch", key="chart_pipe_mech", config=get_chart_config("mechanical_design"))
         _, mat_ed = get_materials_meta()
         st.caption(mat_ed)
 
@@ -997,7 +997,7 @@ def _render_insulation_view(
         edited_layers = st.data_editor(
             layer_df,
             num_rows="dynamic",
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             key=f"ins_layers_ed_{rev}",
             column_config={
@@ -1065,4 +1065,4 @@ def _render_insulation_view(
         )
         if not ins.use_multilayer_u or project.conditions.thermal_mode != "SPECIFIED_U":
             st.info("Enable multilayer U above AND set Thermal Mode = SPECIFIED_U in Conditions to feed this U-value into NeqSim.")
-        st.plotly_chart(build_thermal_resistance_figure(th_res, pal), use_container_width=True, key="chart_ins_res", config=get_chart_config("thermal_resistance"))
+        st.plotly_chart(build_thermal_resistance_figure(th_res, pal), width="stretch", key="chart_ins_res", config=get_chart_config("thermal_resistance"))
