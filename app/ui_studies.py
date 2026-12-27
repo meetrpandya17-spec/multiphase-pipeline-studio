@@ -28,6 +28,7 @@ from core.scenarios import build_scenario_deltas, make_saved_scenario
 from core.sensitivity import run_diameter_sweep, run_flow_sweep, run_tornado_sensitivity
 from core.sizing import SizingConstraintSpec, run_coupled_sizing_study, run_diameter_flow_heatmap
 from core.uncertainty import UncertaintySpec, run_monte_carlo_uncertainty
+from core.hosted import IS_HOSTED, one_at_a_time
 from core.units import (
     FLOW_UNITS,
     UnitPreferences,
@@ -37,6 +38,14 @@ from core.units import (
     temp_delta_to_si,
     temperature_from_si,
 )
+
+run_coupled_sizing_study = one_at_a_time(run_coupled_sizing_study)
+run_diameter_flow_heatmap = one_at_a_time(run_diameter_flow_heatmap)
+run_operating_cases = one_at_a_time(run_operating_cases)
+run_flow_sweep = one_at_a_time(run_flow_sweep)
+run_diameter_sweep = one_at_a_time(run_diameter_sweep)
+run_tornado_sensitivity = one_at_a_time(run_tornado_sensitivity)
+run_monte_carlo_uncertainty = one_at_a_time(run_monte_carlo_uncertainty)
 
 
 def render_studies_tab(
@@ -478,7 +487,7 @@ def _render_uncertainty(
     with c1:
         n_samples = prop_row(
             "Sample Count (N)",
-            lambda: st.number_input("Samples", min_value=5, max_value=200, value=30, step=5, key=f"mc_n_{rev}", label_visibility="collapsed"),
+            lambda: st.number_input("Samples", min_value=5, max_value=50 if IS_HOSTED else 200, value=30, step=5, key=f"mc_n_{rev}", label_visibility="collapsed"),
             unit="runs",
             required=True,
             pal=pal,

@@ -33,7 +33,7 @@ def get_logger(name: str = "pipeline_studio") -> logging.Logger:
 
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(fmt)
-    stream_handler.setLevel(logging.WARNING)
+    stream_handler.setLevel(logging.INFO)
     logger.addHandler(stream_handler)
 
     logger.propagate = False

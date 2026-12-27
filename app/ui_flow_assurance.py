@@ -18,6 +18,7 @@ from core.corrosion import compute_corrosion_envelope, compute_corrosion_profile
 from core.hydrates import compute_hydrate_analysis, compute_hydrate_envelope
 from core.results import ProjectConfig, SimulationResult
 from core.slugging import compute_liquid_surge_screening, compute_slugging_and_velocity
+from core.hosted import one_at_a_time
 from core.units import (
     UnitPreferences,
     pressure_from_si,
@@ -25,6 +26,8 @@ from core.units import (
     temp_delta_from_si,
     temperature_from_si,
 )
+
+run_operating_cases = one_at_a_time(run_operating_cases)
 
 
 def render_flow_assurance_tab(

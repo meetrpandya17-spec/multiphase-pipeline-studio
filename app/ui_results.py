@@ -50,7 +50,14 @@ from core.units import (
     temp_delta_from_si,
     temperature_from_si,
 )
+from core.hosted import one_at_a_time
 from core.verification import run_independent_sanity_check
+
+run_operating_cases = one_at_a_time(run_operating_cases)
+run_all_models_comparison = one_at_a_time(run_all_models_comparison)
+run_bb_reference = one_at_a_time(run_bb_reference)
+run_independent_sanity_check = one_at_a_time(run_independent_sanity_check)
+compute_phase_envelope = one_at_a_time(compute_phase_envelope)
 
 
 def _render_pfd_svg(

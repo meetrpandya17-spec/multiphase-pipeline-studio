@@ -5,7 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
-    PORT=7860
+    PORT=7860 \
+    MALLOC_ARENA_MAX=2 \
+    NEQSIM_JVM_MAX_HEAP=256m \
+    NEQSIM_JVM_ARGS="-XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         openjdk-17-jre-headless \
