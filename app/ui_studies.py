@@ -29,6 +29,7 @@ from core.sensitivity import run_diameter_sweep, run_flow_sweep, run_tornado_sen
 from core.sizing import SizingConstraintSpec, run_coupled_sizing_study, run_diameter_flow_heatmap
 from core.uncertainty import UncertaintySpec, run_monte_carlo_uncertainty
 from core.hosted import IS_HOSTED, one_at_a_time
+from core.inverse import solve_inlet_pressure_for_target_outlet, solve_max_rate_for_target_outlet
 from core.units import (
     FLOW_UNITS,
     UnitPreferences,
@@ -46,6 +47,8 @@ run_flow_sweep = one_at_a_time(run_flow_sweep)
 run_diameter_sweep = one_at_a_time(run_diameter_sweep)
 run_tornado_sensitivity = one_at_a_time(run_tornado_sensitivity)
 run_monte_carlo_uncertainty = one_at_a_time(run_monte_carlo_uncertainty)
+solve_inlet_pressure_for_target_outlet = one_at_a_time(solve_inlet_pressure_for_target_outlet)
+solve_max_rate_for_target_outlet = one_at_a_time(solve_max_rate_for_target_outlet)
 
 
 def render_studies_tab(
@@ -400,6 +403,50 @@ def _render_deliverability(
             use_container_width=True,
             hide_index=True,
         )
+
+    section_header("Target Arrival-Pressure Solver (+)", right_text="Bisection verified against forward solver")
+    p_u_inv = units.pressure
+    default_target_p = max(1.5, round(pressure_from_si(project.conditions.inlet_pressure_pa * 0.8, p_u_inv), 2))
+    target_p_disp = prop_row(
+        "Target Arrival (Outlet) Pressure",
+        lambda: st.number_input("Target P_out", min_value=1.05, value=float(default_target_p), step=1.0, key=f"inv_ptgt_{rev}", label_visibility="collapsed"),
+        unit=p_u_inv,
+        required=True,
+        pal=pal,
+    )
+    target_p_pa = pressure_to_si(float(target_p_disp), p_u_inv)
+    ib1, ib2 = st.columns(2)
+    if ib1.button("Solve Required Inlet Pressure", key=f"btn_inv_pin_{rev}", use_container_width=True):
+        with st.spinner("Solving inlet pressure by bisection..."):
+            st.session_state["last_inv_res"] = solve_inlet_pressure_for_target_outlet(project, target_p_pa)
+    if ib2.button("Solve Maximum Deliverable Rate", key=f"btn_inv_qmax_{rev}", use_container_width=True):
+        with st.spinner("Solving maximum rate by bisection..."):
+            st.session_state["last_inv_res"] = solve_max_rate_for_target_outlet(project, target_p_pa)
+
+    inv_res = st.session_state.get("last_inv_res")
+    if inv_res is not None:
+        if not inv_res.success:
+            st.error(inv_res.error_message)
+        elif inv_res.mode == "inlet_pressure" and inv_res.solved_inlet_pressure_pa is not None:
+            st.success(
+                f"Required inlet P = **{pressure_from_si(inv_res.solved_inlet_pressure_pa, p_u_inv):.3f} {p_u_inv}** "
+                f"(verified outlet P = {pressure_from_si(inv_res.verified_outlet_pressure_pa or 0.0, p_u_inv):.3f} {p_u_inv}, "
+                f"error = {(inv_res.outlet_error_pa or 0.0) / 1e5:+.4f} bar, {inv_res.iterations} runs)."
+            )
+            if st.button("Apply Solved Inlet Pressure", key=f"btn_inv_apply_p_{rev}"):
+                project.conditions.inlet_pressure_pa = float(inv_res.solved_inlet_pressure_pa)
+                st.session_state["result_dirty"] = True
+                st.rerun()
+        elif inv_res.mode == "max_rate" and inv_res.solved_flow_value is not None:
+            st.success(
+                f"Maximum rate = **{inv_res.solved_flow_value:.4g} {inv_res.flow_unit}** "
+                f"(verified outlet P = {pressure_from_si(inv_res.verified_outlet_pressure_pa or 0.0, p_u_inv):.3f} {p_u_inv}, "
+                f"error = {(inv_res.outlet_error_pa or 0.0) / 1e5:+.4f} bar, {inv_res.iterations} runs)."
+            )
+            if st.button("Apply Solved Maximum Rate", key=f"btn_inv_apply_q_{rev}"):
+                project.conditions.flow_value = float(inv_res.solved_flow_value)
+                st.session_state["result_dirty"] = True
+                st.rerun()
 
 
 def _render_tornado(
