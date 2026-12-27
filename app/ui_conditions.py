@@ -11,6 +11,8 @@ from core.units import (
     PRESSURE_UNITS,
     TEMP_UNITS,
     UnitPreferences,
+    mmscfd_to_kg_s,
+    oilfield_gor_wc_to_rates,
     pressure_from_si,
     pressure_to_si,
     temperature_from_si,
@@ -281,4 +283,44 @@ def render_conditions_tab(
 
     if pal:
         render_input_legend(pal)
+
+    with st.expander("Oilfield Rate Converter (MMSCFD / STB/d / Water Cut / GOR)"):
+        st.caption(
+            "Standard conditions: gas **60 °F (15.56 °C), 14.696 psia (1.01325 bar)**; "
+            "liquid **1 STB = 42 US gal = 0.158987 m³**; `Sm³/h` uses **15 °C, 1.01325 bar**."
+        )
+        mode = st.radio(
+            "Input style",
+            ["Gas rate (MMSCFD)", "Liquid + Water Cut + GOR"],
+            horizontal=True,
+            key=f"of_mode_{rev}",
+        )
+        of_c1, of_c2 = st.columns(2, gap="medium")
+        if mode == "Gas rate (MMSCFD)":
+            q_mmscfd = of_c1.number_input("Gas Rate (MMSCFD)", min_value=0.0, value=30.0, step=5.0, key=f"of_mmscfd_{rev}")
+            gas_mw_g = of_c2.number_input("Gas Molar Mass (g/mol)", min_value=2.0, max_value=100.0, value=16.043, step=0.5, key=f"of_gmw_{rev}")
+            m_tot = mmscfd_to_kg_s(float(q_mmscfd), float(gas_mw_g) / 1000.0)
+            st.info(f"Equivalent total mass flow = **{m_tot:.4f} kg/s** (`{m_tot * 3600.0:,.1f} kg/h`).")
+        else:
+            q_liq = of_c1.number_input("Total Liquid Rate (STB/d)", min_value=0.0, value=5000.0, step=250.0, key=f"of_qliq_{rev}")
+            wc_pct = of_c1.number_input("Water Cut (%)", min_value=0.0, max_value=100.0, value=20.0, step=5.0, key=f"of_wc_{rev}")
+            gor = of_c1.number_input("GOR (scf/STB)", min_value=0.0, value=1000.0, step=100.0, key=f"of_gor_{rev}")
+            gas_mw_g = of_c2.number_input("Gas Molar Mass (g/mol)", min_value=2.0, max_value=100.0, value=18.0, step=0.5, key=f"of_gmw2_{rev}")
+            rho_oil = of_c2.number_input("Stock-Tank Oil Density (kg/m3)", min_value=600.0, max_value=1100.0, value=850.0, step=10.0, key=f"of_rhoo_{rev}")
+            rho_wat = of_c2.number_input("Water Density (kg/m3)", min_value=900.0, max_value=1250.0, value=1000.0, step=10.0, key=f"of_rhow_{rev}")
+            rates = oilfield_gor_wc_to_rates(
+                float(q_liq), float(wc_pct), float(gor), float(gas_mw_g) / 1000.0, float(rho_oil), float(rho_wat)
+            )
+            m_tot = rates["m_total_kg_s"]
+            st.info(
+                f"Oil: **{rates['q_oil_stbd']:,.0f} STB/d** ({rates['m_oil_kg_s']:.3f} kg/s) | "
+                f"Water: **{rates['q_water_stbd']:,.0f} STB/d** ({rates['m_water_kg_s']:.3f} kg/s) | "
+                f"Gas: **{rates['q_gas_mmscfd']:.3f} MMSCFD** ({rates['m_gas_kg_s']:.3f} kg/s) | "
+                f"**Total: {m_tot:.4f} kg/s**"
+            )
+        if m_tot > 0.0 and st.button("Apply Total Rate as kg/s", key=f"btn_of_apply_{rev}"):
+            cond.flow_unit = "kg/s"
+            cond.flow_value = round(float(m_tot), 5)
+            st.session_state["result_dirty"] = True
+            st.rerun()
     return updated_units
